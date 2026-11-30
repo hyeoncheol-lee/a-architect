@@ -19,7 +19,7 @@
 | A6 | 2.1.1 External Interface | 3.1.1 Association | 인터페이스마다 Association이 있고 **방향이 같은가**(최초 통신 시작 방향). 이름이 같은 대상을 가리키는가 |
 | A7 | 2.1 EE | 3.1.1 Actor | EE와 Actor가 같은 이름·같은 집합인가(Timer는 Actor에만 추가). multiplicity가 일관되는가 |
 | A8 | 2.2 SF | 3.1 UC / 3.2 QA | SF마다 UC 또는 QA로 이어지는가. QA List의 Related UC·SF ID가 실제 내용과 맞는가 |
-| A9 | 2.3 Assumptions | 3장 UC·QA 수치 | UC 규칙(예약 수량, 반납 확정 시각, 결제 실패 처리 등)과 QA의 부하·주기 수치가 가정과 같은가. 상세 가정은 `study-docs/assumptions-detail.md` |
+| A9 | 2.3 Assumptions | 3장 UC·QA 수치 | UC 규칙(예약 수량, 반납 확정 시각, 결제 실패 처리 등)과 QA의 부하·주기 수치가 가정과 같은가. 3장 이후에 쓰인 가정이 모두 2.3에 있는가(2.3 밖의 별도 가정 문서는 두지 않는다). 쓰이지 않는 가정이 남아 있지 않은가 |
 | A10 | 2.1.2 EE 품질 수준 | 3.2 QA Environment·Stimulus | 장비·외부 시스템의 응답 시간, 가용성, 중복·재전송 특성이 QA에 같은 값으로 쓰이는가 |
 | A11 | 1.3 BG 목표치 | 3.2 Response Measure 근거 | Measure의 목표치가 BG에서 도출되는가. 수치가 서로 모순되지 않는가 |
 | A12 | 3.1 UC 명세 | 3.1.1 UC Diagram | 명세의 Actor 목록이 다이어그램 Association과 같은가. 흐름에 연결된 모든 Actor가 나오는가. include/extend가 그림과 명세에서 같은가 |
