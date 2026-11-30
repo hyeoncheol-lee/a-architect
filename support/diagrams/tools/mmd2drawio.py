@@ -276,11 +276,13 @@ def build(src, lay, title):
                 extra = cstyles.get(it['id'], '')
                 base = NOTE_C if it['shape'] == 'note' else NODE_C
                 style += extra if 'fillColor' in extra else base + extra
-        value = '<br>'.join(esc(t) for t in it['text'].split('\n'))
+        value = '&lt;br&gt;'.join(esc(t) for t in it['text'].split('\n'))  # 속성 안이므로 <br>을 이스케이프
         cells.append(f'<mxCell id="{k}" value="{value}" style="{style}" vertex="1" parent="{it["parent"]}">'
                      f'<mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/></mxCell>')
 
     nodes = [k for k in geo if items[k]['kind'] == 'node']
+    m = re.search(r'^\s*(?:flowchart|graph)\s+(TB|TD|BT|LR|RL)', src, re.M)
+    vertical_flow = bool(m) and m.group(1) in ('TB', 'TD', 'BT')
 
     def box(k):
         x, y = absxy(k)
@@ -304,6 +306,11 @@ def build(src, lay, title):
         A, B = box(a), box(b)
         dx = (B[0] + B[2]) / 2 - (A[0] + A[2]) / 2
         dy = (B[1] + B[3]) / 2 - (A[1] + A[3]) / 2
+        same_row = A[1] < B[3] and B[1] < A[3]
+        same_col = A[0] < B[2] and B[0] < A[2]
+        if vertical_flow and not same_row and not same_col:
+            # 위→아래 흐름도에서 대각선 관계는 위·아래 변으로 잇는다(가로로 돌면 줄 위 도형을 지나간다)
+            return ('bottom', 'top') if dy > 0 else ('top', 'bottom')
         if abs(dx) >= abs(dy):
             if blocked(a, b, True):
                 return 'bottom', 'bottom'
@@ -333,8 +340,62 @@ def build(src, lay, title):
         for j, (i, _, d) in enumerate(lst):
             frac[(i, d)] = round((j + 1) / (len(lst) + 1), 3)
 
+    # 위→아래 흐름도에서 같은 열(가로로 겹침)인 두 도형 사이 선은 곧게 세운다:
+    # 선이 더 많이 붙은 쪽의 연결점 x에 반대쪽 연결점을 맞춘다.
+    if vertical_flow:
+        load = {k: len(v) for k, v in slots.items()}
+        for i, (e, a, b, sa, sb) in enumerate(edges):
+            if {sa, sb} != {'bottom', 'top'}:
+                continue
+            A, B = box(a), box(b)
+            if not (A[0] < B[2] and B[0] < A[2]):
+                continue
+            xa = A[0] + frac[(i, 'out')] * geo[a][2]
+            xb = B[0] + frac[(i, 'in')] * geo[b][2]
+            if load[(a, sa)] >= load[(b, sb)]:
+                f = (xa - B[0]) / geo[b][2]
+                if 0.05 <= f <= 0.95:
+                    frac[(i, 'in')] = round(f, 3)
+            else:
+                f = (xb - A[0]) / geo[a][2]
+                if 0.05 <= f <= 0.95:
+                    frac[(i, 'out')] = round(f, 3)
+
     def point(sd, f):
         return {'left': (0, f), 'right': (1, f), 'top': (f, 0), 'bottom': (f, 1)}[sd]
+
+    # 위→아래 흐름도: 대각선으로 잇는 선마다 서로 다른 가로 통로(lane)를 준다.
+    # 위쪽 도형 기준으로 묶어, 왼쪽으로 가는 선은 왼쪽 연결점부터, 오른쪽으로 가는 선은 오른쪽 연결점부터
+    # 위쪽 도형에 가까운 통로를 쓴다. 그러면 통로끼리 겹치지 않고 서로 교차하지 않는다.
+    lanes = {}
+    if vertical_flow:
+        groups = {}
+        for i, (e, a, b, sa, sb) in enumerate(edges):
+            if {sa, sb} != {'bottom', 'top'}:
+                continue
+            A, B = box(a), box(b)
+            if A[0] < B[2] and B[0] < A[2]:
+                continue  # 같은 열: 곧게 내려간다
+            up, lo, d_up = (a, b, 'out') if sa == 'bottom' else (b, a, 'in')
+            ux = box(up)[0] + frac[(i, d_up)] * geo[up][2]
+            d_lo = 'in' if d_up == 'out' else 'out'
+            lx = box(lo)[0] + frac[(i, d_lo)] * geo[lo][2]
+            groups.setdefault(up, []).append((i, ux, lx, lo))
+        for up, lst in groups.items():
+            top = box(up)[3]
+            bottom = min(box(lo)[1] for _, _, _, lo in lst)
+            left = sorted([t for t in lst if t[2] < t[1]], key=lambda t: t[1])
+            right = sorted([t for t in lst if t[2] >= t[1]], key=lambda t: -t[1])
+            n = max(len(left), len(right))
+            step = (bottom - top) / (n + 1)
+            for side in (left, right):
+                for j, (i, ux, lx, lo) in enumerate(side):
+                    lanes[i] = (ux, lx, r40(top + step * (j + 1)) if step >= 40 else top + step * (j + 1))
+
+    pair_edges, label_pos = {}, {}
+    for i, (e, a, b, sa, sb) in enumerate(edges):
+        if e['label']:
+            pair_edges.setdefault(frozenset((a, b)), []).append(i)
 
     def uml(k):
         return items[k]['shape'] in UML_SHAPES
@@ -357,8 +418,22 @@ def build(src, lay, title):
             st += f'exitX={ex};exitY={ey};exitPerimeter=0;entryX={nx};entryY={ny};entryPerimeter=0;'
         if e['start']:
             st += 'startArrow=block;startFill=1;'
+        pts = ''
+        pair = pair_edges.get(frozenset((a, b)), [])
+        if len(pair) > 1:  # 같은 두 도형 사이의 선이 여럿이면 글자 위치를 선 위에서 엇갈리게 둔다
+            k = pair.index(i)
+            p = round(-0.3 + 0.6 * k / (len(pair) - 1), 2)
+            first = edges[pair[0]][1]  # 위치는 첫 선의 방향 기준으로 잰다(반대 방향 선은 부호를 뒤집는다)
+            label_pos[i] = p if a == first else -p
+        if i in lanes:
+            ux, lx, ly = lanes[i]
+            p1, p2 = (ux, lx) if sa == 'bottom' else (lx, ux)
+            pts = (f'<Array as="points"><mxPoint x="{p1:g}" y="{ly:g}"/><mxPoint x="{p2:g}" y="{ly:g}"/></Array>')
+        pos = f' x="{label_pos[i]:g}"' if i in label_pos else ''
         cells.append(f'<mxCell id="e{i + 1}" value="{esc(e["label"])}" style="{st}" edge="1" parent="1" '
-                     f'source="{a}" target="{b}"><mxGeometry relative="1" as="geometry"/></mxCell>')
+                     f'source="{a}" target="{b}">' +
+                     (f'<mxGeometry{pos} relative="1" as="geometry">{pts}</mxGeometry>' if pts
+                      else f'<mxGeometry{pos} relative="1" as="geometry"/>') + '</mxCell>')
 
     return (f'<mxfile host="drawio" type="device"><diagram id="d1" name="{esc(title)}">'
             '<mxGraphModel grid="1" gridSize="40" guides="1" tooltips="1" connect="1" arrows="1" fold="1" '
