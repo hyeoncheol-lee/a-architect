@@ -49,7 +49,7 @@
 | 한계 | 영향 | 대응 |
 |---|---|---|
 | flowchart만 지원한다 | Sequence Diagram(5장)은 변환할 수 없다 | 머메이드 `sequenceDiagram`의 SVG·PNG를 그대로 쓰거나, draw.io로 직접 작성한다 |
-| 머메이드 소스에서 **Actor(stick figure)로 지정하는 방법이 없다**. 코드에 스타일은 있지만 연결되어 있지 않다 | UC Diagram을 2절 관례대로 그릴 수 없다 | `mmd2drawio.py`를 조금 고친다. `classDef actor` 같은 클래스로 Actor와 UC 타원을 지정할 수 있게 하면 된다 |
+| UC 타원·Note 모양이 없고, UC 선이 직교선이다 | UC Diagram 관례와 다르다 | **해결함(2026-11-30)**: `class actor|usecase|note`로 모양을 지정하고 UML 선은 직선으로 그리게 확장했다(README 3.4.1) |
 | Note, stereotype 화살표 라벨, 시스템 경계 상자 | Context Diagram과 UC Diagram 표기 | 화살표 라벨에 `«https» 이름`을 쓰고, 시스템 경계는 subgraph로 그린다. Note는 사각형과 점선으로 흉내 낸다 |
 | UML Component(포트, ball/socket), 배치도 cube | 5장 | README가 말하는 전체 생성기는 이 저장소에 **없다**. Final 단계에서 따로 준비해야 한다 |
 | 같은 통로를 나란히 지나는 선 | 그림이 어수선해진다 | draw.io에서 직접 꺾임점을 옮긴다 |

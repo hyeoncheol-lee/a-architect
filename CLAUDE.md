@@ -22,8 +22,33 @@
 - **다이어그램**:
   - md 파일 안에 ` ```mermaid ` 블록으로 원본을 둔다.
   - 그림 번호와 제목, 다이어그램에 대한 짧은 설명을 함께 적는다.
-  - 변환한 결과물(`.drawio`, `.png`)은 같은 장 폴더의 `diagrams/` 아래에 둔다.
-  - 변환 도구와 그리는 규칙은 `support/diagrams/README.md`를 따른다.
+  - 결과물은 규칙 3의 도구로 만들어 같은 장 폴더의 `diagrams/` 아래에 둔다.
+
+## 규칙 3. 그림은 `support/diagrams` 도구로 그린다
+
+모든 다이어그램은 `support/diagrams/tools`의 변환 도구로 만든다.
+그리는 규칙(40 격자, 도형 크기, 선, 색, 표기)은 `support/diagrams/README.md`를 따른다.
+
+**절차**
+
+1. 장 폴더의 md 파일에 머메이드 원본을 쓴다.
+   - 같은 내용을 `<장 폴더>/diagrams/<그림이름>.mmd`로도 저장한다.
+   - **원본은 머메이드다.** 그림을 고칠 때는 머메이드를 고치고 다시 변환한다.
+2. 환경 준비: `source support/diagrams/tools/setup_env.sh`
+3. 변환: `support/diagrams/tools/convert.sh <장 폴더>/diagrams/<그림이름>.mmd <장 폴더>/diagrams "$DRAWIO_VIEWER"`
+   - 결과는 `<그림이름>.drawio`와 `png/<그림이름>.png`이다.
+4. 점검 결과(격자 벗어남, 겹침)가 **0**이어야 한다. PNG를 열어 직접 확인한다.
+5. md 본문에서 PNG를 참조한다. 예: `![그림 2-1 System Context Diagram](diagrams/png/<그림이름>.png)`
+
+**UML 표기**
+- Use Case Diagram:
+  - `class <노드> actor` / `usecase`로 모양을 지정한다.
+  - 시스템 경계는 `subgraph`, include/extend는 점선 `-.->|«include»|`로 그린다.
+- Context Diagram:
+  - 가운데에 `«System»` 상자를 둔다.
+  - 인터페이스 화살표에는 `«ui»`나 `«https»` 같은 stereotype과 이름을 붙인다.
+  - multiplicity는 `class <노드> note`로 만든 Note를 점선 `-.-`으로 연결해 표시한다.
+- 도구가 지원하지 않는 그림(Sequence, Component의 포트·ball/socket, Deployment의 cube)은 그리기 전에 방법을 사용자와 정한다. 그림 원본이 머메이드라는 원칙은 그대로 지킨다.
 - **보고서 본문이 아닌 작업 자료**는 장 폴더에 넣지 않고 `study-docs/`에 둔다.
   - 예: 장을 넘나드는 ID 추적표, 작업 메모, 검토 결과.
 

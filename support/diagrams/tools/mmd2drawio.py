@@ -11,9 +11,15 @@
     5) 선은 draw.io 직교선(orthogonalEdgeStyle) + 교차 이음 표시(jumpStyle=arc).
        상대 위치로 나가는 변·들어가는 변을 정해 선이 도형 뒤로 돌아가지 않게 한다
     6) 색은 머메이드 기본 테마, classDef 색은 그대로
+    7) UML 표기(추가): `class <노드> actor|usecase|note`로 모양을 지정한다
+       - actor: stick figure(40x80). 라벨 앞에 «actor»를 붙여도 된다
+       - usecase: 타원(200x80)
+       - note: 접힌 귀퉁이 메모(200x80, 노랑)
+       - actor·usecase·note끼리 잇는 선은 UML 관례대로 직선으로 그린다. 점선(include/extend)은 열린 화살표
 """
 import html
 import json
+import os
 import re
 import sys
 
@@ -23,7 +29,10 @@ GAP = 40        # 밀어낼 때 도형 사이 최소 간격
 PAD = 40        # subgraph 안쪽 여백(제목도 이 안에 들어간다)
 
 SIZE = {'rect': (200, 80), 'round': (200, 80), 'stadium': (200, 80), 'subroutine': (200, 80),
-        'cylinder': (200, 80), 'circle': (160, 160), 'actor': (40, 80)}
+        'cylinder': (200, 80), 'circle': (160, 160), 'actor': (40, 80),
+        'usecase': (200, 80), 'note': (200, 80)}
+UML_SHAPES = ('actor', 'usecase', 'note')   # class 이름으로 지정하는 UML 모양
+NOTE_C = 'fillColor=#fff5ad;strokeColor=#aaaa33;'
 
 FONT = 'fontFamily=Malgun Gothic;fontSize=11;'
 NODE_C = 'fillColor=#ECECFF;strokeColor=#9370DB;'   # 머메이드 기본: 노드 연보라
@@ -38,6 +47,8 @@ STYLE = {
     'cylinder': 'shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=8;',
     'circle': 'ellipse;whiteSpace=wrap;html=1;aspect=fixed;',
     'actor': 'shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;',
+    'usecase': 'ellipse;whiteSpace=wrap;html=1;',
+    'note': 'shape=note;whiteSpace=wrap;html=1;size=14;',
 }
 
 
@@ -76,6 +87,9 @@ def parse_source(src):
             continue
         for m in SHAPE_RE.finditer(s):
             shapes.setdefault(m.group(1), BRACKET[m.group(2)])
+    for nid, c in assign.items():  # class 이름이 UML 모양이면 모양을 바꾼다
+        if c in UML_SHAPES:
+            shapes[nid] = c
     styles = {}
     for nid, c in assign.items():
         st = {k.strip(): v.strip() for k, v in defs.get(c, {}).items()}
@@ -236,6 +250,9 @@ def layout(lay, shapes):
 def build(src, lay, title):
     shapes, cstyles = parse_source(src)
     items, geo = layout(lay, shapes)
+    for k, (x, y, w, h) in list(geo.items()):  # 액터(폭 40)는 중심 x를 40 격자에 둔다
+        if items[k]['kind'] == 'node' and items[k]['shape'] == 'actor':
+            geo[k] = (x + 20, y, w, h)
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>']
 
     def absxy(k):
@@ -257,7 +274,8 @@ def build(src, lay, title):
             style = STYLE[it['shape']] + FONT
             if it['shape'] != 'actor':
                 extra = cstyles.get(it['id'], '')
-                style += extra if 'fillColor' in extra else NODE_C + extra
+                base = NOTE_C if it['shape'] == 'note' else NODE_C
+                style += extra if 'fillColor' in extra else base + extra
         value = '<br>'.join(esc(t) for t in it['text'].split('\n'))
         cells.append(f'<mxCell id="{k}" value="{value}" style="{style}" vertex="1" parent="{it["parent"]}">'
                      f'<mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/></mxCell>')
@@ -318,17 +336,27 @@ def build(src, lay, title):
     def point(sd, f):
         return {'left': (0, f), 'right': (1, f), 'top': (f, 0), 'bottom': (f, 1)}[sd]
 
+    def uml(k):
+        return items[k]['shape'] in UML_SHAPES
+
     for i, (e, a, b, sa, sb) in enumerate(edges):
-        st = ('edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;jumpStyle=arc;jumpSize=8;'
-              'labelBackgroundColor=#ffffff;' + FONT + EDGE_C)
-        if 'dotted' in e['cls'] or 'dashed' in e['cls']:
-            st += 'dashed=1;'
-        st += 'endArrow=block;endFill=1;' if e['end'] else 'endArrow=none;'
+        dashed = 'dotted' in e['cls'] or 'dashed' in e['cls']
+        if uml(a) and uml(b):  # Use Case Diagram: 직선, 도형 경계에서 시작·끝
+            st = 'edgeStyle=none;rounded=0;html=1;labelBackgroundColor=#ffffff;' + FONT + EDGE_C
+            if dashed:
+                st += 'dashed=1;'
+            st += ('endArrow=open;endFill=0;' if dashed else 'endArrow=block;endFill=1;') if e['end'] else 'endArrow=none;'
+        else:
+            st = ('edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;jumpStyle=arc;jumpSize=8;'
+                  'labelBackgroundColor=#ffffff;' + FONT + EDGE_C)
+            if dashed:
+                st += 'dashed=1;'
+            st += 'endArrow=block;endFill=1;' if e['end'] else 'endArrow=none;'
+            ex, ey = point(sa, frac[(i, 'out')])
+            nx, ny = point(sb, frac[(i, 'in')])
+            st += f'exitX={ex};exitY={ey};exitPerimeter=0;entryX={nx};entryY={ny};entryPerimeter=0;'
         if e['start']:
             st += 'startArrow=block;startFill=1;'
-        ex, ey = point(sa, frac[(i, 'out')])
-        nx, ny = point(sb, frac[(i, 'in')])
-        st += f'exitX={ex};exitY={ey};exitPerimeter=0;entryX={nx};entryY={ny};entryPerimeter=0;'
         cells.append(f'<mxCell id="e{i + 1}" value="{esc(e["label"])}" style="{st}" edge="1" parent="1" '
                      f'source="{a}" target="{b}"><mxGeometry relative="1" as="geometry"/></mxCell>')
 
@@ -342,5 +370,7 @@ if __name__ == '__main__':
     mmd, js, out = sys.argv[1:4]
     title = sys.argv[4] if len(sys.argv) > 4 else out.rsplit('/', 1)[-1].replace('.drawio', '')
     xml = build(open(mmd, encoding='utf-8').read(), json.load(open(js, encoding='utf-8')), title)
+    if '/' in out:
+        os.makedirs(out.rsplit('/', 1)[0], exist_ok=True)
     open(out, 'w', encoding='utf-8').write(xml)
     print('wrote', out)

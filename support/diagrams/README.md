@@ -151,8 +151,35 @@ node tools/render_drawio_png.js example/out example/out/png drawio/src/main/weba
   - 곧은 길을 다른 도형이 막으면 아래(세로 관계면 오른쪽)로 돌립니다.
   - 한 변에 선이 여럿 붙으면 상대 위치 순으로 변 위에 같은 간격으로 나눕니다(`exitX/exitY`, `entryX/entryY`). 화살표가 한 점에 겹치지 않습니다.
 
+### 3.4.1 UML 표기 확장 (추가)
+
+**모양 지정**: flowchart 안에서 노드에 `class <노드> actor|usecase|note`를 붙이면 UML 모양으로 바뀝니다.
+
+| class | 모양 | 크기 | 용도 |
+| --- | --- | --- | --- |
+| `actor` | stick figure | 40×80(중심 x를 40 격자에 둠) | UC Diagram의 Actor(Timer 포함) |
+| `usecase` | 타원 | 200×80 | Use Case |
+| `note` | 접힌 귀퉁이 메모(노랑) | 200×80 | 보충 설명, Context Diagram의 multiplicity |
+
+- `«actor»이름`처럼 라벨 앞에 붙이는 기존 방식도 그대로 됩니다.
+
+**선**
+- actor, usecase, note끼리 잇는 선은 UML 관례대로 **직선**입니다.
+- 점선(`-.->`)은 열린 화살표로 그려 `«include»`, `«extend»`에 씁니다.
+- Note 연결은 `-.-`(화살표 없음)로 씁니다.
+- 시스템 경계는 `subgraph`로 그립니다.
+
+예제는 `example/usecase_sample.mmd`, 결과는 `example/out/`에 있습니다.
+
+### 3.4.2 환경 준비 (추가)
+`source tools/setup_env.sh`를 실행하면 다음을 준비합니다.
+- draw.io 뷰어 스크립트를 `.cache/`에 받습니다. git에는 올리지 않습니다.
+- Chromium 경로 설정(`PUPPETEER_CFG`)을 만듭니다.
+- `DRAWIO_VIEWER` 변수를 내보냅니다. 이후 `tools/convert.sh <입력.mmd> <출력 폴더> "$DRAWIO_VIEWER"`로 변환합니다.
+
 ### 3.5 한계 (최소판)
 - 머메이드 **flowchart만** 지원합니다. 시퀀스·UML 컴포넌트 표기는 보고서 전체 생성기에 있습니다(4절).
+  - Actor·Use Case·Note는 3.4.1의 확장으로 그릴 수 있습니다.
 - 선의 꺾이는 경로는 draw.io 직교선 라우터에 맡깁니다.
   - 같은 두 열 사이를 지나는 선 여러 개가 같은 세로 구간을 나란히 쓸 수 있습니다. 예제 그림의 재구축 점선 두 개가 그렇습니다.
   - 이런 곳은 draw.io에서 꺾임점을 끌어 옮기면 됩니다.

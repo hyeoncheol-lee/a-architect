@@ -1,0 +1,20 @@
+flowchart LR
+  U[이용자]
+  TM[Timer]
+  subgraph SYS[공공 자전거 대여 시스템]
+    A[자전거 대여]
+    B[자전거 예약]
+    C[예약 자동 취소]
+    P[요금 결제]
+  end
+  PG[결제대행 시스템]
+  N[예약 후 15분 경과 시 취소]
+  U --> A
+  U --> B
+  TM --> C
+  B -.->|«include»| P
+  P --> PG
+  N -.- C
+  class U,TM,PG actor
+  class A,B,C,P usecase
+  class N note
