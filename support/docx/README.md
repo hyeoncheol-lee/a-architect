@@ -29,6 +29,7 @@ python3 support/docx/md2docx.py --chapters 1 --chapters 2 --chapters 3
 | `[글자](https://…)` | 하이퍼링크(파란 밑줄) |
 | 표 | 테두리 표. 머리글 행은 회색 바탕에 굵게. 셀 안 `<br>`은 줄바꿈이다. 첫 열이 `Stakeholder`이고 같은 값이 이어지면 세로로 병합한다 |
 | `![그림 2-1 제목](diagrams/png/x.png)` | 본문 폭에 맞춘 그림과 캡션 |
+| `**범례**: …` 문단 | 8pt 가운데 정렬, 촘촘한 줄 간격 |
 | `<details>…</details>`, `**그림 …**` 줄 | 건너뜀 (머메이드 원본, md 미리보기용 캡션) |
 
 ## 확인 방법

@@ -162,6 +162,7 @@ def set_cell_text(doc, cell, text, bold=False, center=False):
 
 
 TABLE_FONT_PT = 9  # 표 글자 크기
+LEGEND_FONT_PT = 8  # 그림 범례 글자 크기
 BULLET_NUM_ID = '7'  # 양식 본문에 정의된 글머리표 번호(●, ■)
 
 
@@ -328,6 +329,16 @@ def render(doc, anchor, lines, base, text_width):
             continue
         p = new_par(doc, anchor)
         add_inline(p, s)
+        if s.startswith('**범례**'):  # 범례: 작은 글씨, 가운데, 문서 격자에 맞추지 않음
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            pf = p.paragraph_format
+            pf.space_before = pf.space_after = Pt(0)
+            pf.line_spacing = 1.0
+            snap = OxmlElement('w:snapToGrid')
+            snap.set(qn('w:val'), '0')
+            p._p.get_or_add_pPr().append(snap)
+            for r in p.runs:
+                r.font.size = Pt(LEGEND_FONT_PT)
         anchor = p._p
         i += 1
     return anchor
