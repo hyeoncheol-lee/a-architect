@@ -419,7 +419,10 @@ def fill_chapter(doc, ch, text_width):
         clear_between(el, stop)
         if num in sections:
             sec = sections[num]
-            set_text(Paragraph(el, doc._body), sec['title'])
+            hp = Paragraph(el, doc._body)
+            set_text(hp, sec['title'])
+            if re.match(r'^(UC|QA)-\d+', sec['title']):  # UC 명세·QA 시나리오는 한 쪽에 온전히 보이도록 새 쪽에서 시작
+                hp.paragraph_format.page_break_before = True
             last = render(doc, el, sec['lines'], sec['base'], text_width)
             if last is not el and last.get('gap') == '1':  # 절 끝 표 뒤 간격은 지운다(넘쳐서 빈 쪽이 생기지 않게)
                 last.getparent().remove(last)

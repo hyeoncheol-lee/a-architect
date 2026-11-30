@@ -33,6 +33,11 @@ python3 support/docx/md2docx.py --chapters 1 --chapters 2 --chapters 3
 | `**범례**: …` 문단 | 8pt 가운데 정렬, 촘촘한 줄 간격 |
 | `<details>…</details>`, `**그림 …**` 줄 | 건너뜀 (머메이드 원본, md 미리보기용 캡션) |
 
+## 쪽 나눔
+
+- 장(Heading 1)은 새 쪽에서 시작한다.
+- 절 제목이 `UC-숫자`, `QA-숫자`로 시작하는 절(UC 명세, QA 시나리오)도 새 쪽에서 시작한다.
+
 ## 확인 방법
 
 ```bash
