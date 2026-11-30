@@ -3,7 +3,7 @@ const fs = require('fs');
 (async () => {
   const dir = process.argv[2];
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.svg'));
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   const page = await browser.newPage({ viewport: { width: 4000, height: 3000 } });
   for (const f of files) {
     const svg = fs.readFileSync(dir + '/' + f, 'utf8');

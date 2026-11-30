@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 (async () => {
   const [inDir, outDir, viewerJs] = process.argv.slice(2);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   const page = await browser.newPage({ viewport: { width: 2600, height: 2200 }, deviceScaleFactor: 2 });
   for (const f of fs.readdirSync(inDir).filter(x => x.endsWith('.drawio'))) {
     await page.setContent('<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff}</style></head><body><div id="c"></div></body></html>');

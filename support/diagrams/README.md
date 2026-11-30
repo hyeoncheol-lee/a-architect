@@ -82,6 +82,14 @@ AA 보고서(취약계층 돌봄 시스템)에서 다이어그램 26개를 그�
 npm i playwright && npx playwright install chromium
 ```
 
+설치된 Chrome을 쓸 때(Windows 등)는 브라우저를 받지 않고, `CHROME_PATH`로 경로를 지정합니다. mermaid-cli와 Playwright 스크립트가 모두 이 브라우저를 씁니다. playwright를 다른 폴더에 설치했다면 `NODE_PATH`로 그 `node_modules`를 알려 줍니다.
+
+```bash
+export CHROME_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe"
+export NODE_PATH="<playwright를 설치한 폴더>/node_modules"
+source tools/setup_env.sh
+```
+
 ```bash
 git clone --depth 1 https://github.com/jgraph/drawio.git
 ```
