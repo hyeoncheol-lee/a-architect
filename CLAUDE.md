@@ -104,6 +104,15 @@
 - 분량이나 모양 문제는 사용자가 알려 준다. 그 내용을 바탕으로 md나 스크립트를 고친다.
 - 다이어그램 PNG 확인(규칙 3의 4)은 계속 한다. 그림 원본이 맞는지 보는 작업이고, Word 확인이 아니다.
 
+## 규칙 7. 검토 agent는 사용자가 요청할 때만 돌린다
+
+- **시점**: 사용자가 검토를 요청할 때만 돌린다. 작업할 때마다 자동으로 돌리지 않는다.
+- **agent**: `.claude/agents/report-reviewer.md`(model: **sonnet**). 이 정의를 쓸 수 없는 세션이면 general-purpose agent를 `model: sonnet`으로 띄우고 같은 지시를 준다.
+- **기준**: `study-docs/review-checklist.md`만 읽는다. 피드백 PDF와 강의 자료는 다시 읽지 않는다(토큰 절약).
+- **범위**: 작성된 **모든 장**을 대상으로, 체크리스트 A의 장을 넘나드는 연결(A1~A19)을 양방향으로 하나하나 꼼꼼히 대조한다. 이어서 장별 기준(B)과 공통 형식(C)을 본다.
+- **결과**: `study-docs/reviews/review-YYYY-MM-DD-HHMM.md`. 검토 agent는 md를 고치지 않는다. 메인 세션이 결과를 사용자에게 요약해 보여 주고, 고칠지는 사용자가 정한다.
+- 체크리스트를 보완할 때는 원천 자료를 다시 요약해 `study-docs/review-checklist.md`를 갱신한다.
+
 ## 기타
 
 - ID 체계는 BG-xx, SF-xx, UC-xx, QA-xx, DD-xx를 쓴다. 모든 장에서 같은 ID와 명칭을 써야 한다.
