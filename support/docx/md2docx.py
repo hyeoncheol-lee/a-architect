@@ -273,6 +273,11 @@ def add_picture(doc, anchor, path, caption, text_width):
     cap = new_par(doc, p._p, 'Caption')
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
     cap.add_run(caption)
+    for q in (p, cap):  # 그림·캡션·범례가 붙어 보이도록 위아래 간격과 문서 격자 맞춤을 없앤다
+        q.paragraph_format.space_before = q.paragraph_format.space_after = Pt(0)
+        snap = OxmlElement('w:snapToGrid')
+        snap.set(qn('w:val'), '0')
+        q._p.get_or_add_pPr().append(snap)
     return cap._p
 
 
