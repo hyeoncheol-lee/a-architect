@@ -90,14 +90,45 @@ def set_text(p, text):
         p.add_run(text)
 
 
+LINK_RE = re.compile(r'\[([^\]]+)\]\((https?://[^)\s]+)\)')
+
+
+def add_hyperlink(p, text, url):
+    """문단에 하이퍼링크(파란 밑줄)를 넣는다."""
+    rid = p.part.relate_to(url, docx.opc.constants.RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+    h = OxmlElement('w:hyperlink')
+    h.set(qn('r:id'), rid)
+    r = OxmlElement('w:r')
+    rpr = OxmlElement('w:rPr')
+    c = OxmlElement('w:color')
+    c.set(qn('w:val'), '0563C1')
+    u = OxmlElement('w:u')
+    u.set(qn('w:val'), 'single')
+    rpr.append(c)
+    rpr.append(u)
+    r.append(rpr)
+    t = OxmlElement('w:t')
+    t.text = text
+    t.set(qn('xml:space'), 'preserve')
+    r.append(t)
+    h.append(r)
+    p._p.append(h)
+
+
 def add_inline(p, text, bold=False):
-    """**굵게**를 run으로 나눠 넣는다."""
-    for k, part in enumerate(re.split(r'\*\*', text)):
-        if not part:
-            continue
-        r = p.add_run(part)
-        if bold or k % 2 == 1:
-            r.bold = True
+    """**굵게**와 [글자](링크)를 run으로 나눠 넣는다."""
+    pos = 0
+    for m in list(LINK_RE.finditer(text)) + [None]:
+        chunk = text[pos:m.start()] if m else text[pos:]
+        for k, part in enumerate(re.split(r'\*\*', chunk)):
+            if not part:
+                continue
+            r = p.add_run(part)
+            if bold or k % 2 == 1:
+                r.bold = True
+        if m:
+            add_hyperlink(p, m.group(1), m.group(2))
+            pos = m.end()
 
 
 def new_par(doc, anchor, style=None):
