@@ -317,6 +317,39 @@ def uc_layout(items, geo, lay, src):
     for k, (x, y) in list(lp.items()) + list(rp.items()):
         geo[k] = (x + 20, y, 40, 80)  # 중심 x를 격자에 둔다
         items[k]['parent'] = '1'
+    # 1열 UC → 오른쪽 actor 선이 2열 UC 타원을 지나가면, 그 2열 UC를 비어 있는 아래 칸으로 내린다
+    def line_hits(a, b, k):
+        ax, ay = gx + geo[a][0] + W, gy + geo[a][1] + H / 2
+        bx, by = geo[b][0] + 20, geo[b][1] + 40
+        cx0, cy0 = gx + geo[k][0], gy + geo[k][1]
+        for t in [i / 20 for i in range(21)]:
+            x, y = ax + (bx - ax) * t, ay + (by - ay) * t
+            if cx0 < x < cx0 + W and cy0 + 8 < y < cy0 + H - 8:
+                return True
+        return False
+    def hits(k):
+        return any(line_hits(a, b, k) for a, b in edges if a in col1 and b in right)
+
+    for k in col2:
+        if not hits(k):
+            continue
+        y0 = geo[k][1]
+        taken = {geo[o][1] for o in col2 if o != k}
+        for d in range(1, len(col1) + 1):  # 가장 가까운 칸부터 위·아래로 찾는다
+            for ny in (y0 - d * STEP, y0 + d * STEP):
+                if ny < 40 or ny in taken:
+                    continue
+                geo[k] = (geo[k][0], ny, W, H)
+                if not hits(k):
+                    break
+            else:
+                continue
+            break
+        else:
+            geo[k] = (geo[k][0], y0, W, H)
+    gh2 = max(geo[k][1] for k in pos) + H + 40
+    if gh2 > geo[g][3]:
+        geo[g] = (gx, gy, gw, gh2)
 
 
 # ---------- draw.io XML ----------
