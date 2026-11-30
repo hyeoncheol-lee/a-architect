@@ -37,6 +37,7 @@ python3 support/docx/md2docx.py --chapters 1 --chapters 2 --chapters 3
 
 - 장(Heading 1)은 새 쪽에서 시작한다.
 - 절 제목이 `UC-숫자`, `QA-숫자`로 시작하는 절(UC 명세, QA 시나리오)도 새 쪽에서 시작한다.
+- 그 밖에 새 쪽에서 시작할 절은 스크립트의 `PAGE_BREAK_SECTIONS`에 절 번호로 넣는다(현재 3.2).
 
 ## 확인 방법
 

@@ -162,6 +162,7 @@ def set_cell_text(doc, cell, text, bold=False, center=False):
 
 
 TABLE_FONT_PT = 9  # 표 글자 크기
+PAGE_BREAK_SECTIONS = {'3.2'}  # 새 쪽에서 시작할 절 번호(장 제목과 UC·QA 명세 외)
 LEGEND_FONT_PT = 8  # 그림 범례 글자 크기
 BULLET_NUM_ID = '7'  # 양식 본문에 정의된 글머리표 번호(●, ■)
 
@@ -421,7 +422,7 @@ def fill_chapter(doc, ch, text_width):
             sec = sections[num]
             hp = Paragraph(el, doc._body)
             set_text(hp, sec['title'])
-            if re.match(r'^(UC|QA)-\d+', sec['title']):  # UC 명세·QA 시나리오는 한 쪽에 온전히 보이도록 새 쪽에서 시작
+            if re.match(r'^(UC|QA)-\d+', sec['title']) or num in PAGE_BREAK_SECTIONS:  # UC 명세·QA 시나리오·지정 절은 새 쪽에서 시작
                 hp.paragraph_format.page_break_before = True
             last = render(doc, el, sec['lines'], sec['base'], text_width)
             if last is not el and last.get('gap') == '1':  # 절 끝 표 뒤 간격은 지운다(넘쳐서 빈 쪽이 생기지 않게)
