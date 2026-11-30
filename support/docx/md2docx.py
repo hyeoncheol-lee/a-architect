@@ -121,9 +121,16 @@ def set_cell_text(doc, cell, text, bold=False, center=False):
         add_inline(p, ('• ' + t.strip()[2:]) if bullet else t.strip(), bold=bold)
         pf = p.paragraph_format
         pf.space_before = pf.space_after = Pt(0)
+        pf.line_spacing = 1.1  # 표 안은 촘촘하게
+        snap = OxmlElement('w:snapToGrid')  # 양식의 문서 격자(줄 간격 18pt)에 맞추지 않는다
+        snap.set(qn('w:val'), '0')
+        p._p.get_or_add_pPr().append(snap)
+        for r in p.runs:
+            r.font.size = Pt(TABLE_FONT_PT)
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER if center else WD_ALIGN_PARAGRAPH.LEFT
 
 
+TABLE_FONT_PT = 9  # 표 글자 크기
 BULLET_NUM_ID = '7'  # 양식 본문에 정의된 글머리표 번호(●, ■)
 
 
@@ -176,9 +183,9 @@ def build_table(doc, anchor, rows, text_width):
     for c in range(ncol):
         parts = [seg for x in cells(c) for seg in re.split(r'<br\s*/?>', x)]
         longest = max(vis(seg.strip()) for seg in parts)
-        mins.append((min(longest, 16) * 100 + 420) * twip)
+        mins.append((min(longest, 12) * 100 + 420) * twip)
         total = sum(vis(x) for x in cells(c)) / max(len(rows), 1)
-        weights.append(total ** 0.8 if longest > 16 else 0)
+        weights.append(total ** 0.8 if longest > 12 else 0)
     extra = max(text_width - sum(mins), 0)
     wsum = sum(weights) or 1
     widths = [int(mins[c] + extra * weights[c] / wsum) for c in range(ncol)]
