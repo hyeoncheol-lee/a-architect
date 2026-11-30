@@ -310,10 +310,17 @@ def render(doc, anchor, lines, base, text_width):
             gap._p.set('gap', '1')  # 표 뒤 간격 표시(저장 전에 지운다)
             anchor = gap._p
             continue
-        m = re.match(r'^!\[(.*?)\]\((.*?)\)(\{width=(\d+)%\})?', s)
+        m = re.match(r'^!\[(.*?)\]\((.*?)\)(\{(width|scale)=(\d+)%\})?', s)
         if m:
-            w = int(text_width * int(m.group(4)) / 100) if m.group(4) else text_width
-            anchor = add_picture(doc, anchor, os.path.join(base, m.group(2)), m.group(1), w)
+            path = os.path.join(base, m.group(2))
+            if m.group(4) == 'scale':  # 원본 크기(Word 기준 96 dpi) 대비 비율
+                from docx.image.image import Image as _Img
+                w = int(_Img.from_file(path).px_width / 96 * 914400 * int(m.group(5)) / 100)
+            elif m.group(4) == 'width':  # 본문 폭 대비 비율
+                w = int(text_width * int(m.group(5)) / 100)
+            else:
+                w = text_width
+            anchor = add_picture(doc, anchor, path, m.group(1), w)
             i += 1
             continue
         m = HEAD_RE.match(s)
