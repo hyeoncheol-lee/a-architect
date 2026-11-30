@@ -47,7 +47,7 @@
 - 2.3: 안내 자료에 없는 가정과, 안내 자료를 수정·확장한 내용을 밝혔는가
 
 ### 3장 Architectural Driver (UC·QA마다 1쪽 이내)
-- UC Diagram: UC 20개 이내. Actor = EE(주기적 동작은 Timer Actor). UC는 사용자 관점의 기능 단위이고, 이름에 동사가 있으며 결과 중심인가. 설계 관점으로 잘게 쪼갠 기능은 합치고, 사용자 관점에서 다른 기능이나 시작 Actor가 다른 기능은 나누었는가. Association은 실제 입출력이 있는 곳에만, 방향은 최초 상호작용. include(공통 기능, Included UC가 Including UC를 모름)와 extend(일부 사용자만 받는 추가 기능)를 바르게 썼는가. UC 간 generalization은 쓰지 않음
+- UC Diagram: UC 20개 이내. Actor = EE(주기적 동작은 Timer Actor). UC는 사용자 관점의 기능 단위이고, 이름에 동사가 있으며 결과 중심인가. 설계 관점으로 잘게 쪼갠 기능은 합치고, 사용자 관점에서 다른 기능이나 시작 Actor가 다른 기능은 나누었는가. Association은 실제 입출력이 있는 곳에만, 방향은 최초 상호작용. include(공통 기능, Included UC가 Including UC를 모름)와 extend(일부 사용자만 받는 추가 기능)를 바르게 썼는가. UC 간 generalization은 쓰지 않음. **블랙박스**: UC는 시스템 내부 동작·구성 요소·설계를 드러내지 않는다. 시스템 내부 처리 단계(예: 점검, 결제 처리)를 별도 UC로 떼어 «include»하지 않는다. «include»는 Actor에게 보이는 공통 기능일 때만 쓴다
 - UC 명세(상위 5개): 선행 조건이 시작 시점에 판정할 수 있고, 시스템이 구현할 수 있으며, 미충족 시 동작이 있는가. 후행 조건이 구체적인가. 각 Step은 주어(System 또는 Actor 하나)가 하나이고 능동태이며 Actor와 System이 번갈아 나오는가. 첫 Step은 시작 Actor의 입력이고 Association 방향과 맞는가. 연결된 모든 Actor가 흐름에 나오는가. 시스템 기능만 쓰는가. 대안(정상이지만 다른 상황)과 예외(외부 오류·시간 초과)를 구분했는가. 예외는 가용성 QA의 대상·장애 유형과 일관되는가
 - QA List: 사업상 의미 있는 QA를 골랐는가. 중요도 순으로 번호를 매겼는가. QA Type이 ISO 25010 기준으로 맞는가(탐지·보고 시간은 가용성, 정확도는 정확성). (I, D)가 있는가. Related UC·SF가 있는가
 - QA 시나리오: 6요소가 다 있는가. Source가 Stimulus를 만드는 주체이고 부하 규모가 있는가. Stimulus가 재현 가능할 만큼 구체적이고 External Interface와 일치하는가. Artifact가 Runtime QA는 처리 주체, Dev-time QA는 수정 대상인가. Environment가 Measure에 영향을 주는 조건인가. Response가 관찰할 수 있는가. Measure에 측정 기준, 목표치, 근거(BG·SF)가 있고 Response와 일관되는가

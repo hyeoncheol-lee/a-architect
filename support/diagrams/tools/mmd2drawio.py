@@ -313,7 +313,7 @@ def uc_layout(items, geo, lay, src):
     right = [k for k in nodes if actor(k) and k not in prim_order]
     ay = lambda ks: gy + mean_y(ks) + H / 2 - 40  # 액터(높이 80) 중심을 UC 중심에 맞춘다
     lp = place_column(left, 80, {k: ay([u for u in col1 if prim_of.get(u) == k]) for k in left}, 160)
-    rp = place_column(right, gx + gw + 160, {k: ay([u for u in nb(k) if u in pos]) for k in right}, 160)
+    rp = place_column(right, gx + gw + (160 if col2 else 400), {k: ay([u for u in nb(k) if u in pos]) for k in right}, 160)
     for k, (x, y) in list(lp.items()) + list(rp.items()):
         geo[k] = (x + 20, y, 40, 80)  # 중심 x를 격자에 둔다
         items[k]['parent'] = '1'
