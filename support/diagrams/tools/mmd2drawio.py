@@ -248,6 +248,77 @@ def layout(lay, shapes):
     return items, result
 
 
+# ---------- Use Case Diagram 전용 배치 ----------
+
+def uc_layout(items, geo, lay, src):
+    """도형이 actor·usecase뿐이고 시스템 경계(subgraph) 하나가 있으면 UML 관례 배치로 바꾼다.
+    - 왼쪽: UC를 시작하는 actor(actor → UC 선이 있는 actor). 담당 UC들의 가운데 높이에 둔다.
+    - 경계 안 1열: actor가 시작하는 UC. 시작 actor 순서(선이 처음 나온 순서)대로 위에서 아래로 쌓는다.
+    - 경계 안 2열: 시작 actor가 없는 UC(include 대상 등). 이어진 1열 UC들의 가운데 높이에 둔다.
+    - 오른쪽: UC가 호출하는 actor. 이어진 UC들의 가운데 높이에 둔다.
+    겹치면 아래로 밀고 모두 40 격자에 맞춘다."""
+    nodes = {k: it for k, it in items.items() if it['kind'] == 'node'}
+    groups = [k for k, it in items.items() if it['kind'] == 'group']
+    if not nodes or len(groups) != 1 or any(it['shape'] not in ('actor', 'usecase') for it in nodes.values()):
+        return
+    g = groups[0]
+    ids = {it['id'] for it in nodes.values()}
+    order = [m.group(1) for m in re.finditer(r'^\s*([A-Za-z_]\w*)\s*[\[(]', src, re.M)]
+    rank = {('n_' + n): i for i, n in enumerate(order)}
+    edges = []
+    for e in lay['edges']:
+        a, b = split_edge(e['id'], ids)
+        if a:
+            edges.append(('n_' + a, 'n_' + b))
+    actor = lambda k: nodes[k]['shape'] == 'actor'
+    prim_of, prim_order = {}, []
+    for a, b in edges:
+        if actor(a) and not actor(b):
+            prim_of.setdefault(b, a)
+            if a not in prim_order:
+                prim_order.append(a)
+    ucs = [k for k in nodes if not actor(k)]
+    col1 = sorted([k for k in ucs if k in prim_of], key=lambda k: (prim_order.index(prim_of[k]), rank.get(k, 0)))
+    col2 = sorted([k for k in ucs if k not in prim_of], key=lambda k: rank.get(k, 0))
+    W, H, STEP, GAPX = 200, 80, 120, 120
+    gx, gy = 200, 40
+    c1x, c2x = 40, 40 + W + GAPX  # 경계 기준 상대 좌표
+    pos = {}
+    for i, k in enumerate(col1):
+        pos[k] = (c1x, 40 + i * STEP)
+
+    def mean_y(ks):
+        ys = [pos[k][1] for k in ks if k in pos]
+        return sum(ys) / len(ys) if ys else 40
+
+    def place_column(keys, x, want, step):
+        out, last = {}, None
+        for k in sorted(keys, key=lambda k: want[k]):
+            y = r40(want[k])
+            if last is not None and y < last + step:
+                y = last + step
+            out[k] = (x, y)
+            last = y
+        return out
+
+    nb = lambda k: [b for a, b in edges if a == k] + [a for a, b in edges if b == k]
+    pos.update(place_column(col2, c2x, {k: mean_y([n for n in nb(k) if n in col1]) for k in col2}, STEP))
+    gw = (c2x + W + 40) if col2 else (c1x + W + 40)
+    gh = max(y for _, y in pos.values()) + H + 40
+    for k, (x, y) in pos.items():
+        geo[k] = (x, y, W, H)
+        items[k]['parent'] = g
+    geo[g] = (gx, gy, gw, gh)
+    left = [k for k in nodes if actor(k) and k in prim_order]
+    right = [k for k in nodes if actor(k) and k not in prim_order]
+    ay = lambda ks: gy + mean_y(ks) + H / 2 - 40  # 액터(높이 80) 중심을 UC 중심에 맞춘다
+    lp = place_column(left, 80, {k: ay([u for u in col1 if prim_of.get(u) == k]) for k in left}, 160)
+    rp = place_column(right, gx + gw + 160, {k: ay([u for u in nb(k) if u in pos]) for k in right}, 160)
+    for k, (x, y) in list(lp.items()) + list(rp.items()):
+        geo[k] = (x + 20, y, 40, 80)  # 중심 x를 격자에 둔다
+        items[k]['parent'] = '1'
+
+
 # ---------- draw.io XML ----------
 
 def build(src, lay, title):
@@ -256,6 +327,7 @@ def build(src, lay, title):
     for k, (x, y, w, h) in list(geo.items()):  # 액터(폭 40)는 중심 x를 40 격자에 둔다
         if items[k]['kind'] == 'node' and items[k]['shape'] == 'actor':
             geo[k] = (x + 20, y, w, h)
+    uc_layout(items, geo, lay, src)
     # hub: 이어진 도형들이 차지하는 범위만큼 흐름 교차 방향으로 늘린다(캔버스 최상위 도형만)
     mflow = re.search(r'^\s*(?:flowchart|graph)\s+(TB|TD|BT|LR|RL)', src, re.M)
     lr = bool(mflow) and mflow.group(1) in ('LR', 'RL')
