@@ -1,37 +1,21 @@
-%%{init: {"flowchart": {"rankSpacing": 160}}}%%
-flowchart TB
-  NU["회원 1,000만 명<br>동시 접속 최대 20만 명"]
-  NM["관제 관리자 최대 100명"]
-  U[이용자]
-  M[관제 관리자]
+%%{init: {"flowchart": {"rankSpacing": 120, "nodeSpacing": 20}}}%%
+flowchart LR
+  U["이용자<br>[회원 1,000만, 동시 20만]"]
+  M["관제 관리자<br>[최대 100]"]
   SYS["«System»<br>공공 자전거 대여 시스템"]
-  PG[결제대행 시스템]
-  PS[푸시 알림 서비스]
-  NP["결제대행사 1곳"]
-  NS["Android, iOS 알림 서비스 2곳"]
-  RD[인식 리더기]
-  LK[거치대 잠금장치]
-  CM[거치대 카메라]
-  KS[키오스크]
-  NRD["거치대마다 1대<br>75만 대"]
-  NLK["거치대마다 1대<br>75만 대"]
-  NCM["거치대마다 1대<br>75만 대"]
-  NKS["거치대마다 1대<br>75만 대"]
-  NU -.- U
-  NM -.- M
+  RD["인식 리더기<br>[75만]"]
+  LK["거치대 잠금장치<br>[75만]"]
+  CM["거치대 카메라<br>[75만]"]
+  KS["키오스크<br>[75만]"]
+  PG["결제대행 시스템<br>[1]"]
+  PS["푸시 알림 서비스<br>[2]"]
   U -->|"«https» 자전거 이용"| SYS
   M -->|"«https» 대여소 관제"| SYS
-  SYS -->|"«https» 결제 승인·취소"| PG
-  SYS -->|"«https» 알림 발송"| PS
-  PG -.- NP
-  PS -.- NS
   RD -->|"«https» 태그 인식 보고"| SYS
   SYS -->|"«https» 리더기 상태 조회"| RD
   SYS -->|"«https» 잠금 제어·상태 조회"| LK
   SYS -->|"«https» 촬영·상태 조회"| CM
   SYS -->|"«https» 안내 표시·상태 조회"| KS
-  RD -.- NRD
-  LK -.- NLK
-  CM -.- NCM
-  KS -.- NKS
-  class NU,NM,NP,NS,NRD,NLK,NCM,NKS note
+  SYS -->|"«https» 결제 승인·취소"| PG
+  SYS -->|"«https» 알림 발송"| PS
+  class SYS hub

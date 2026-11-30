@@ -174,17 +174,20 @@ def build_table(doc, anchor, rows, text_width):
     def vis(t):  # 화면 폭 단위: 한글 2, 그 외 1
         return sum(2 if ord(ch) > 0x2E80 else 1 for ch in t)
 
-    def cells(c):
-        return [re.sub(r'\*\*', '', r[c] if c < len(r) else '') for r in rows]
+    def cells(c, body_only=True):
+        src = rows[1:] if body_only and len(rows) > 1 else rows
+        return [re.sub(r'\*\*', '', r[c] if c < len(r) else '') for r in src]
 
-    lens = [max(len(x) for x in cells(c)) for c in range(ncol)]
+    lens = [max(len(x) for x in cells(c, False)) for c in range(ncol)]
     twip = 635
     mins, weights = [], []
     for c in range(ncol):
         parts = [seg for x in cells(c) for seg in re.split(r'<br\s*/?>', x)]
         longest = max(vis(seg.strip()) for seg in parts)
-        mins.append((min(longest, 12) * 100 + 420) * twip)
-        total = sum(vis(x) for x in cells(c)) / max(len(rows), 1)
+        head_word = max(vis(w) for w in header[c].split()) if header[c].split() else 1
+        need = max(min(longest, 12), head_word)  # 본문은 12단위(한글 6자)까지 한 줄, 머리글은 가장 긴 단어만
+        mins.append((need * 90 + 340) * twip)
+        total = sum(vis(x) for x in cells(c)) / max(len(rows) - 1, 1)
         weights.append(total ** 0.8 if longest > 12 else 0)
     extra = max(text_width - sum(mins), 0)
     wsum = sum(weights) or 1
@@ -261,11 +264,19 @@ def render(doc, anchor, lines, base, text_width):
                     rows.append(parse_row(lines[i]))
                 i += 1
             anchor = build_table(doc, anchor, rows, text_width)
-            anchor = new_par(doc, anchor)._p  # 표 뒤 빈 줄
+            gap = new_par(doc, anchor)  # 표 뒤 작은 간격(문서 격자에 맞추지 않는 4pt 빈 줄)
+            snap = OxmlElement('w:snapToGrid')
+            snap.set(qn('w:val'), '0')
+            gap._p.get_or_add_pPr().append(snap)
+            gap.paragraph_format.space_before = gap.paragraph_format.space_after = Pt(0)
+            gap.add_run('').font.size = Pt(4)
+            gap._p.set('gap', '1')  # 표 뒤 간격 표시(저장 전에 지운다)
+            anchor = gap._p
             continue
-        m = re.match(r'^!\[(.*?)\]\((.*?)\)', s)
+        m = re.match(r'^!\[(.*?)\]\((.*?)\)(\{width=(\d+)%\})?', s)
         if m:
-            anchor = add_picture(doc, anchor, os.path.join(base, m.group(2)), m.group(1), text_width)
+            w = int(text_width * int(m.group(4)) / 100) if m.group(4) else text_width
+            anchor = add_picture(doc, anchor, os.path.join(base, m.group(2)), m.group(1), w)
             i += 1
             continue
         m = HEAD_RE.match(s)
@@ -355,12 +366,12 @@ def fill_chapter(doc, ch, text_width):
         if num in sections:
             sec = sections[num]
             set_text(Paragraph(el, doc._body), sec['title'])
-            render(doc, el, sec['lines'], sec['base'], text_width)
-    # 장 끝에 쪽 나눔(다음 장이 새 쪽에서 시작하도록)
+            last = render(doc, el, sec['lines'], sec['base'], text_width)
+            if last is not el and last.get('gap') == '1':  # 절 끝 표 뒤 간격은 지운다(넘쳐서 빈 쪽이 생기지 않게)
+                last.getparent().remove(last)
+    # 다음 장은 새 쪽에서 시작(쪽 나눔 문단 대신 '앞에서 쪽 나눔' 속성: 앞 쪽이 꽉 차도 빈 쪽이 생기지 않는다)
     if nxt_h1 is not None:
-        last = nxt_h1.getprevious()
-        br = new_par(doc, last)
-        br.add_run().add_break(docx.enum.text.WD_BREAK.PAGE)
+        Paragraph(nxt_h1, doc._body).paragraph_format.page_break_before = True
 
 
 def update_cover(doc):
@@ -388,6 +399,8 @@ def main():
     update_cover(doc)
     for ch in sorted(set(a.chapters)):
         fill_chapter(doc, ch, text_width)
+    for e in doc.element.body.iter(qn('w:p')):  # 내부 표시 속성 제거
+        e.attrib.pop('gap', None)
     enable_update_fields(doc)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     doc.save(a.out)

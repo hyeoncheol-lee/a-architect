@@ -32,6 +32,7 @@ SIZE = {'rect': (200, 80), 'round': (200, 80), 'stadium': (200, 80), 'subroutine
         'cylinder': (200, 80), 'circle': (160, 160), 'actor': (40, 80),
         'usecase': (200, 80), 'note': (200, 80)}
 UML_SHAPES = ('actor', 'usecase', 'note')   # class 이름으로 지정하는 UML 모양
+HUB = 'hub'  # class hub: 이어진 도형들의 범위만큼 흐름 교차 방향으로 늘린다(선이 곧게 나가도록)
 NOTE_C = 'fillColor=#fff5ad;strokeColor=#aaaa33;'
 
 FONT = 'fontFamily=Malgun Gothic;fontSize=11;'
@@ -90,6 +91,8 @@ def parse_source(src):
     for nid, c in assign.items():  # class 이름이 UML 모양이면 모양을 바꾼다
         if c in UML_SHAPES:
             shapes[nid] = c
+        if c == HUB:
+            shapes.setdefault('__hubs__', set()).add(nid)
     styles = {}
     for nid, c in assign.items():
         st = {k.strip(): v.strip() for k, v in defs.get(c, {}).items()}
@@ -249,10 +252,37 @@ def layout(lay, shapes):
 
 def build(src, lay, title):
     shapes, cstyles = parse_source(src)
-    items, geo = layout(lay, shapes)
+    items, geo = layout(lay, {k: v for k, v in shapes.items() if k != '__hubs__'})
     for k, (x, y, w, h) in list(geo.items()):  # 액터(폭 40)는 중심 x를 40 격자에 둔다
         if items[k]['kind'] == 'node' and items[k]['shape'] == 'actor':
             geo[k] = (x + 20, y, w, h)
+    # hub: 이어진 도형들이 차지하는 범위만큼 흐름 교차 방향으로 늘린다(캔버스 최상위 도형만)
+    mflow = re.search(r'^\s*(?:flowchart|graph)\s+(TB|TD|BT|LR|RL)', src, re.M)
+    lr = bool(mflow) and mflow.group(1) in ('LR', 'RL')
+    node_ids = {it['id'] for it in items.values() if it['kind'] == 'node'}
+    for hid in shapes.get('__hubs__', ()):
+        k = 'n_' + hid
+        if k not in geo or items[k]['parent'] != '1':
+            continue
+        nb = set()
+        for e in lay['edges']:
+            a, b = split_edge(e['id'], node_ids)
+            if a == hid and b:
+                nb.add('n_' + b)
+            elif b == hid and a:
+                nb.add('n_' + a)
+        nb = [n for n in nb if items[n]['parent'] == '1']
+        if not nb:
+            continue
+        x, y, w, h = geo[k]
+        if lr:
+            y0 = min(geo[n][1] for n in nb)
+            y1 = max(geo[n][1] + geo[n][3] for n in nb)
+            geo[k] = (x, y0, w, y1 - y0)
+        else:
+            x0 = min(geo[n][0] for n in nb)
+            x1 = max(geo[n][0] + geo[n][2] for n in nb)
+            geo[k] = (x0, y, x1 - x0, h)
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>']
 
     def absxy(k):
@@ -283,6 +313,15 @@ def build(src, lay, title):
     nodes = [k for k in geo if items[k]['kind'] == 'node']
     m = re.search(r'^\s*(?:flowchart|graph)\s+(TB|TD|BT|LR|RL)', src, re.M)
     vertical_flow = bool(m) and m.group(1) in ('TB', 'TD', 'BT')
+    # 좌→우 흐름의 통로 배정은 hub가 있는 그림에만 쓴다(일반 흐름도는 머메이드 배치를 그대로 따른다)
+    horizontal_flow = bool(m) and m.group(1) in ('LR', 'RL') and bool(shapes.get('__hubs__'))
+    # 흐름 방향 축: 주축(줄이 쌓이는 방향)의 좌표 인덱스, 교차축 인덱스, 앞·뒤 변 이름
+    if vertical_flow:
+        MA, CA, FWD, BWD = (1, 3), (0, 2), 'bottom', 'top'
+    elif horizontal_flow:
+        MA, CA, FWD, BWD = (0, 2), (1, 3), 'right', 'left'
+    else:
+        MA = None
 
     def box(k):
         x, y = absxy(k)
@@ -308,9 +347,10 @@ def build(src, lay, title):
         dy = (B[1] + B[3]) / 2 - (A[1] + A[3]) / 2
         same_row = A[1] < B[3] and B[1] < A[3]
         same_col = A[0] < B[2] and B[0] < A[2]
-        if vertical_flow and not same_row and not same_col:
-            # 위→아래 흐름도에서 대각선 관계는 위·아래 변으로 잇는다(가로로 돌면 줄 위 도형을 지나간다)
-            return ('bottom', 'top') if dy > 0 else ('top', 'bottom')
+        if MA and not same_row and not same_col:
+            # 흐름도에서 대각선 관계는 흐름 방향의 앞·뒤 변으로 잇는다(옆으로 돌면 같은 줄 도형을 지나간다)
+            d = dy if vertical_flow else dx
+            return (FWD, BWD) if d > 0 else (BWD, FWD)
         if abs(dx) >= abs(dy):
             if blocked(a, b, True):
                 return 'bottom', 'bottom'
@@ -342,22 +382,32 @@ def build(src, lay, title):
 
     # 위→아래 흐름도에서 같은 열(가로로 겹침)인 두 도형 사이 선은 곧게 세운다:
     # 선이 더 많이 붙은 쪽의 연결점 x에 반대쪽 연결점을 맞춘다.
-    if vertical_flow:
+    def span(k):  # 교차축 방향 길이
+        return geo[k][2] if CA[0] == 0 else geo[k][3]
+
+    if MA:
         load = {k: len(v) for k, v in slots.items()}
         for i, (e, a, b, sa, sb) in enumerate(edges):
-            if {sa, sb} != {'bottom', 'top'}:
+            if {sa, sb} != {FWD, BWD}:
                 continue
             A, B = box(a), box(b)
-            if not (A[0] < B[2] and B[0] < A[2]):
+            if not (A[CA[0]] < B[CA[1]] and B[CA[0]] < A[CA[1]]):
                 continue
-            xa = A[0] + frac[(i, 'out')] * geo[a][2]
-            xb = B[0] + frac[(i, 'in')] * geo[b][2]
+            xa = A[CA[0]] + frac[(i, 'out')] * span(a)
+            xb = B[CA[0]] + frac[(i, 'in')] * span(b)
+            hubs = {'n_' + h for h in shapes.get('__hubs__', ())}
+            if a in hubs and b not in hubs:  # hub 쪽 연결점을 상대 도형의 연결점에 맞춘다
+                frac[(i, 'out')] = round((xb - A[CA[0]]) / span(a), 3)
+                continue
+            if b in hubs and a not in hubs:
+                frac[(i, 'in')] = round((xa - B[CA[0]]) / span(b), 3)
+                continue
             if load[(a, sa)] >= load[(b, sb)]:
-                f = (xa - B[0]) / geo[b][2]
+                f = (xa - B[CA[0]]) / span(b)
                 if 0.05 <= f <= 0.95:
                     frac[(i, 'in')] = round(f, 3)
             else:
-                f = (xb - A[0]) / geo[a][2]
+                f = (xb - A[CA[0]]) / span(a)
                 if 0.05 <= f <= 0.95:
                     frac[(i, 'out')] = round(f, 3)
 
@@ -368,22 +418,22 @@ def build(src, lay, title):
     # 위쪽 도형 기준으로 묶어, 왼쪽으로 가는 선은 왼쪽 연결점부터, 오른쪽으로 가는 선은 오른쪽 연결점부터
     # 위쪽 도형에 가까운 통로를 쓴다. 그러면 통로끼리 겹치지 않고 서로 교차하지 않는다.
     lanes = {}
-    if vertical_flow:
+    if MA:
         groups = {}
         for i, (e, a, b, sa, sb) in enumerate(edges):
-            if {sa, sb} != {'bottom', 'top'}:
-                continue
+            if {sa, sb} != {FWD, BWD} or (items[a]['shape'] in UML_SHAPES and items[b]['shape'] in UML_SHAPES):
+                continue  # UML 직선은 통로를 쓰지 않는다
             A, B = box(a), box(b)
-            if A[0] < B[2] and B[0] < A[2]:
-                continue  # 같은 열: 곧게 내려간다
-            up, lo, d_up = (a, b, 'out') if sa == 'bottom' else (b, a, 'in')
-            ux = box(up)[0] + frac[(i, d_up)] * geo[up][2]
+            if A[CA[0]] < B[CA[1]] and B[CA[0]] < A[CA[1]]:
+                continue  # 같은 열(줄): 곧게 잇는다
+            up, lo, d_up = (a, b, 'out') if sa == FWD else (b, a, 'in')
+            ux = box(up)[CA[0]] + frac[(i, d_up)] * span(up)
             d_lo = 'in' if d_up == 'out' else 'out'
-            lx = box(lo)[0] + frac[(i, d_lo)] * geo[lo][2]
+            lx = box(lo)[CA[0]] + frac[(i, d_lo)] * span(lo)
             groups.setdefault(up, []).append((i, ux, lx, lo))
         for up, lst in groups.items():
-            top = box(up)[3]
-            bottom = min(box(lo)[1] for _, _, _, lo in lst)
+            top = box(up)[MA[1]]
+            bottom = min(box(lo)[MA[0]] for _, _, _, lo in lst)
             left = sorted([t for t in lst if t[2] < t[1]], key=lambda t: t[1])
             right = sorted([t for t in lst if t[2] >= t[1]], key=lambda t: -t[1])
             n = max(len(left), len(right))
@@ -427,8 +477,11 @@ def build(src, lay, title):
             label_pos[i] = p if a == first else -p
         if i in lanes:
             ux, lx, ly = lanes[i]
-            p1, p2 = (ux, lx) if sa == 'bottom' else (lx, ux)
-            pts = (f'<Array as="points"><mxPoint x="{p1:g}" y="{ly:g}"/><mxPoint x="{p2:g}" y="{ly:g}"/></Array>')
+            p1, p2 = (ux, lx) if sa == FWD else (lx, ux)
+            if vertical_flow:
+                pts = (f'<Array as="points"><mxPoint x="{p1:g}" y="{ly:g}"/><mxPoint x="{p2:g}" y="{ly:g}"/></Array>')
+            else:  # 좌→우: 통로는 세로선, 교차축은 y
+                pts = (f'<Array as="points"><mxPoint x="{ly:g}" y="{p1:g}"/><mxPoint x="{ly:g}" y="{p2:g}"/></Array>')
         pos = f' x="{label_pos[i]:g}"' if i in label_pos else ''
         cells.append(f'<mxCell id="e{i + 1}" value="{esc(e["label"])}" style="{st}" edge="1" parent="1" '
                      f'source="{a}" target="{b}">' +

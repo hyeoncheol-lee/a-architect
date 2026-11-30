@@ -72,7 +72,9 @@
 - Context Diagram:
   - 가운데에 `«System»` 상자를 둔다.
   - 인터페이스 화살표에는 `«ui»`나 `«https»` 같은 stereotype과 이름을 붙인다.
-  - multiplicity는 `class <노드> note`로 만든 Note를 점선 `-.-`으로 연결해 표시한다.
+  - multiplicity는 External Entity 이름 아래에 `[n]`으로 적는다. 예: `RD["인식 리더기<br>[75만]"]`
+  - `«System»` 상자에는 `class SYS hub`를 붙여 선이 곧게 나가게 한다. 그림은 좌→우(`flowchart LR`)로 그린다.
+- 그림은 본문 폭(약 16cm)에 맞춰 줄어든다. 글자가 6pt보다 작아지지 않도록 가로 폭을 좁게 그린다.
 - 도구가 지원하지 않는 그림(Sequence, Component의 포트·ball/socket, Deployment의 cube)은 그리기 전에 방법을 사용자와 정한다. 그림 원본이 머메이드라는 원칙은 그대로 지킨다.
 
 ## 규칙 4. 진행한 모든 사항을 `logs/`에 기록한다
