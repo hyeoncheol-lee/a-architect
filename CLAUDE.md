@@ -74,9 +74,11 @@
   - 시스템 경계는 `subgraph`, include/extend는 점선 `-.->|«include»|`로 그린다.
 - Context Diagram:
   - 가운데에 `«System»` 상자를 둔다.
-  - 인터페이스 화살표에는 `«ui»`나 `«https»` 같은 stereotype과 이름을 붙인다.
+  - 인터페이스 화살표에는 **이름만** 붙인다. 프로토콜(«https» 등)은 적지 않는다.
   - multiplicity는 External Entity 이름 아래에 `[n]`으로 적는다. 예: `RD["인식 리더기<br>[75만]"]`
   - `«System»` 상자에는 `class SYS hub`를 붙여 선이 곧게 나가게 한다. 그림은 좌→우(`flowchart LR`)로 그린다.
+- **모든 그림에는 범례를 단다.** md에서 그림 캡션 바로 아래에 `**범례**: 기호 = 의미, …` 한 줄을 둔다(docx에도 그대로 들어간다).
+- 색은 기본 테마 하나로 통일한다. 강조색은 이유가 있을 때만 쓰고, 그 의미를 범례에 적는다.
 - 그림은 본문 폭(약 16cm)에 맞춰 줄어든다. 글자가 6pt보다 작아지지 않도록 가로 폭을 좁게 그린다.
 - 도구가 지원하지 않는 그림(Sequence, Component의 포트·ball/socket, Deployment의 cube)은 그리기 전에 방법을 사용자와 정한다. 그림 원본이 머메이드라는 원칙은 그대로 지킨다.
 
@@ -112,7 +114,7 @@
 - **시점**: 사용자가 검토를 요청할 때만 돌린다. 작업할 때마다 자동으로 돌리지 않는다.
 - **agent**: `.claude/agents/report-reviewer.md`(model: **sonnet**). 이 정의를 쓸 수 없는 세션이면 general-purpose agent를 `model: sonnet`으로 띄우고 같은 지시를 준다.
 - **기준**: `study-docs/review-checklist.md`만 읽는다. 피드백 PDF와 강의 자료는 다시 읽지 않는다(토큰 절약).
-- **범위**: 작성된 **모든 장**을 대상으로, 체크리스트 A의 장을 넘나드는 연결(A1~A19)을 양방향으로 하나하나 꼼꼼히 대조한다. 이어서 장별 기준(B)과 공통 형식(C)을 본다.
+- **범위**: 작성된 **모든 장**을 대상으로, 체크리스트 A의 장을 넘나드는 연결(A1~A19)을 양방향으로 하나하나 꼼꼼히 대조한다. 이어서 장별 기준(B), 공통 형식(C), 멘토 코멘트(E)를 본다.
 - **결과**: `study-docs/reviews/review-YYYY-MM-DD-HHMM.md`. 검토 agent는 md를 고치지 않는다. 메인 세션이 결과를 사용자에게 요약해 보여 주고, 고칠지는 사용자가 정한다.
 - 체크리스트를 보완할 때는 원천 자료를 다시 요약해 `study-docs/review-checklist.md`를 갱신한다.
 

@@ -9,13 +9,13 @@ flowchart LR
   KS["키오스크<br>[75만]"]
   PG["결제대행 시스템<br>[1]"]
   PS["푸시 알림 서비스<br>[2]"]
-  U -->|"«https» 자전거 이용"| SYS
-  M -->|"«https» 대여소 관제"| SYS
-  RD -->|"«https» 태그 인식 보고"| SYS
-  SYS -->|"«https» 리더기 상태 조회"| RD
-  SYS -->|"«https» 잠금 제어·상태 조회"| LK
-  SYS -->|"«https» 촬영·상태 조회"| CM
-  SYS -->|"«https» 안내 표시·상태 조회"| KS
-  SYS -->|"«https» 결제 승인·취소"| PG
-  SYS -->|"«https» 알림 발송"| PS
+  U -->|"자전거 이용"| SYS
+  M -->|"대여소 관제"| SYS
+  RD -->|"태그 인식 보고"| SYS
+  SYS -->|"리더기 상태 조회"| RD
+  SYS -->|"잠금 제어·상태 조회"| LK
+  SYS -->|"촬영·상태 조회"| CM
+  SYS -->|"안내 표시·상태 조회"| KS
+  SYS -->|"결제 승인·취소"| PG
+  SYS -->|"알림 발송"| PS
   class SYS hub
