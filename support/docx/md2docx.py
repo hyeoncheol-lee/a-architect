@@ -1,0 +1,391 @@
+"""장별 md를 보고서 양식(docx)에 채워 넣는다.
+
+사용:
+  python3 support/docx/md2docx.py --chapters 1 [--chapters 2 ...] [--out report/<파일>.docx]
+
+동작
+  1) 양식을 복사해 연다. 지정한 장(Heading 1)만 바꾸고 나머지 장은 양식 그대로 둔다.
+  2) 장 안의 절(Heading 2/3) 번호를 양식 순서로 매기고, md 제목의 번호(예: 1.2, 2.1.1)와 맞춘다.
+     - 절 제목은 md 제목으로 바꾼다(번호는 양식의 자동 번호를 쓴다).
+     - 절 아래 양식 내용(<작성 방법>, 예시 표, 빈 줄)은 모두 지우고 md 내용을 넣는다.
+     - Heading 1 제목의 "(2페이지 이내)" 같은 분량 안내는 지운다.
+  3) md 변환 범위: 문단, 글머리표(-, 들여쓰기 1단계), **굵게**, 표(<br> 줄바꿈), 그림(![캡션](경로)),
+     번호 없는 소제목(### 제목) → 굵은 문단. <details> 블록과 "**그림 ...**" 캡션 줄은 건너뛴다.
+  4) 표지의 <시스템 명>을 바꾸고, 열 때 목차가 갱신되도록 updateFields를 켠다.
+"""
+import argparse
+import copy
+import glob
+import os
+import re
+import sys
+
+import docx
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Emu, Pt
+from docx.table import Table
+from docx.text.paragraph import Paragraph
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+TEMPLATE = os.path.join(ROOT, 'study-docs', '2026 AA 인증과제-보고서-양식-v4.2.docx')
+SYSTEM_NAME = '공공 자전거 대여 시스템'
+CHAPTER_DIRS = {
+    1: '01-Project_Overview',
+    2: '02-System_Overview',
+    3: '03-Architectural_Drivers',
+    4: '04-Architecture_Design_Decision',
+    5: '05-Architectural_Design_Description',
+    6: '06-Epilogue',
+}
+HEAD_RE = re.compile(r'^(#{1,4})\s+(?:(\d+(?:\.\d+)*)\.?\s+)?(.*)$')
+
+
+# ---------- md 읽기 ----------
+
+def read_chapter_md(ch):
+    """장 폴더의 md를 절 번호 순으로 읽어 {절번호: [줄...]}로 나눈다. 장 제목(번호 1단계)은 따로 돌려준다."""
+    d = os.path.join(ROOT, CHAPTER_DIRS[ch])
+    files = sorted(glob.glob(os.path.join(d, '*.md')),
+                   key=lambda p: [int(x) for x in re.findall(r'\d+', os.path.basename(p).split('-')[0])])
+    sections, order, title, cur = {}, [], None, None
+    for f in files:
+        base = os.path.dirname(f)
+        in_details = False
+        for line in open(f, encoding='utf-8').read().split('\n'):
+            if line.strip().startswith('<details'):
+                in_details = True
+            if in_details:
+                if line.strip().startswith('</details'):
+                    in_details = False
+                continue
+            m = HEAD_RE.match(line)
+            if m and m.group(2):
+                num = m.group(2)
+                if '.' not in num:
+                    title = m.group(3).strip()
+                    cur = None
+                    continue
+                cur = num
+                sections[cur] = {'title': m.group(3).strip(), 'lines': [], 'base': base}
+                order.append(cur)
+                continue
+            if cur:
+                sections[cur]['lines'].append(line)
+    return title, sections, order
+
+
+# ---------- docx 조작 도우미 ----------
+
+def set_text(p, text):
+    """문단 서식(첫 run)을 살려 글자만 바꾼다."""
+    runs = p.runs
+    if runs:
+        runs[0].text = text
+        for r in runs[1:]:
+            r._r.getparent().remove(r._r)
+    else:
+        p.add_run(text)
+
+
+def add_inline(p, text, bold=False):
+    """**굵게**를 run으로 나눠 넣는다."""
+    for k, part in enumerate(re.split(r'\*\*', text)):
+        if not part:
+            continue
+        r = p.add_run(part)
+        if bold or k % 2 == 1:
+            r.bold = True
+
+
+def new_par(doc, anchor, style=None):
+    """anchor 요소 뒤에 새 문단을 만들고 돌려준다."""
+    p = OxmlElement('w:p')
+    anchor.addnext(p)
+    par = Paragraph(p, doc._body)
+    if style:
+        par.style = doc.styles[style]
+    return par
+
+
+def set_cell_text(doc, cell, text, bold=False, center=False):
+    for extra in cell.paragraphs[1:]:  # 병합 셀에 남은 문단 정리
+        extra._p.getparent().remove(extra._p)
+    cell.paragraphs[0].text = ''
+    parts = [t for t in re.split(r'<br\s*/?>', text)]
+    for k, t in enumerate(parts):
+        p = cell.paragraphs[0] if k == 0 else cell.add_paragraph()
+        bullet = t.strip().startswith('- ')
+        add_inline(p, ('• ' + t.strip()[2:]) if bullet else t.strip(), bold=bold)
+        pf = p.paragraph_format
+        pf.space_before = pf.space_after = Pt(0)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER if center else WD_ALIGN_PARAGRAPH.LEFT
+
+
+BULLET_NUM_ID = '7'  # 양식 본문에 정의된 글머리표 번호(●, ■)
+
+
+def set_bullet(p, ilvl):
+    pPr = p._p.get_or_add_pPr()
+    numPr = OxmlElement('w:numPr')
+    lv = OxmlElement('w:ilvl')
+    lv.set(qn('w:val'), str(ilvl))
+    nid = OxmlElement('w:numId')
+    nid.set(qn('w:val'), BULLET_NUM_ID)
+    numPr.append(lv)
+    numPr.append(nid)
+    pPr.append(numPr)
+
+
+def shade(cell, color):
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement('w:shd')
+    shd.set(qn('w:val'), 'clear')
+    shd.set(qn('w:color'), 'auto')
+    shd.set(qn('w:fill'), color)
+    tcPr.append(shd)
+
+
+def build_table(doc, anchor, rows, text_width):
+    """md 표를 양식 표 서식(테두리, 셀 위아래 여백)으로 만든다. 첫 열이 같은 값으로 이어지면 세로 병합한다."""
+    header, body = rows[0], rows[1:]
+    ncol = len(header)
+    t = doc.add_table(rows=1 + len(body), cols=ncol)
+    t.style = doc.styles['Table Grid']
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tblPr = t._tbl.tblPr
+    mar = OxmlElement('w:tblCellMar')
+    for side in ('top', 'bottom'):
+        e = OxmlElement(f'w:{side}')
+        e.set(qn('w:w'), '57')
+        e.set(qn('w:type'), 'dxa')
+        mar.append(e)
+    tblPr.append(mar)
+    # 열 너비: 각 열에 최소 너비(짧은 글자는 한 줄에 들어가게)를 주고, 남는 너비는 긴 열에 글자 양 비례로 나눈다
+    def vis(t):  # 화면 폭 단위: 한글 2, 그 외 1
+        return sum(2 if ord(ch) > 0x2E80 else 1 for ch in t)
+
+    def cells(c):
+        return [re.sub(r'\*\*', '', r[c] if c < len(r) else '') for r in rows]
+
+    lens = [max(len(x) for x in cells(c)) for c in range(ncol)]
+    twip = 635
+    mins, weights = [], []
+    for c in range(ncol):
+        parts = [seg for x in cells(c) for seg in re.split(r'<br\s*/?>', x)]
+        longest = max(vis(seg.strip()) for seg in parts)
+        mins.append((min(longest, 16) * 100 + 420) * twip)
+        total = sum(vis(x) for x in cells(c)) / max(len(rows), 1)
+        weights.append(total ** 0.8 if longest > 16 else 0)
+    extra = max(text_width - sum(mins), 0)
+    wsum = sum(weights) or 1
+    widths = [int(mins[c] + extra * weights[c] / wsum) for c in range(ncol)]
+    if not any(weights):
+        widths = [int(text_width * m / sum(mins)) for m in mins]
+    scale = text_width / sum(widths)
+    widths = [int(x * scale) for x in widths]
+    # 고정 레이아웃 + tblGrid 너비(LibreOffice·Word 모두 반영되도록)
+    layout = OxmlElement('w:tblLayout')
+    layout.set(qn('w:type'), 'fixed')
+    tblPr.append(layout)
+    tblW = tblPr.find(qn('w:tblW'))
+    if tblW is None:
+        tblW = OxmlElement('w:tblW')
+        tblPr.append(tblW)
+    tblW.set(qn('w:w'), str(int(text_width / 635)))
+    tblW.set(qn('w:type'), 'dxa')
+    for gc, wd in zip(t._tbl.tblGrid.findall(qn('w:gridCol')), widths):
+        gc.set(qn('w:w'), str(int(wd / 635)))
+    for c in range(ncol):
+        for r in t.rows:
+            r.cells[c].width = Emu(widths[c])
+    for c, h in enumerate(header):
+        set_cell_text(doc, t.rows[0].cells[c], h, bold=True, center=True)
+        shade(t.rows[0].cells[c], 'D9D9D9')
+    short = [lens[c] <= 6 for c in range(ncol)]  # 짧은 열(ID, I 등)은 가운데 정렬
+    for i, r in enumerate(body):
+        for c in range(ncol):
+            set_cell_text(doc, t.rows[i + 1].cells[c], r[c] if c < len(r) else '', center=short[c])
+    # 첫 열 세로 병합
+    if header[0].strip() == 'Stakeholder' and ncol > 2:
+        i = 0
+        while i < len(body):
+            j = i
+            while j + 1 < len(body) and body[j + 1][0] == body[i][0]:
+                j += 1
+            if j > i:
+                top = t.rows[i + 1].cells[0]
+                merged = top.merge(t.rows[j + 1].cells[0])
+                set_cell_text(doc, merged, body[i][0], center=True)
+            i = j + 1
+    anchor.addnext(t._tbl)
+    return t._tbl
+
+
+def add_picture(doc, anchor, path, caption, text_width):
+    p = new_par(doc, anchor)
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.add_run().add_picture(path, width=Emu(text_width))
+    cap = new_par(doc, p._p, 'Caption')
+    cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    cap.add_run(caption)
+    return cap._p
+
+
+def parse_row(line):
+    return [c.strip() for c in line.strip().strip('|').split('|')]
+
+
+def render(doc, anchor, lines, base, text_width):
+    """md 줄들을 anchor 뒤에 차례로 넣는다. 마지막으로 넣은 요소를 돌려준다."""
+    i, n = 0, len(lines)
+    while i < n:
+        line = lines[i]
+        s = line.strip()
+        if not s or re.match(r'^\*\*그림 .*\*\*$', s):
+            i += 1
+            continue
+        if s.startswith('|'):
+            rows = []
+            while i < n and lines[i].strip().startswith('|'):
+                if not re.match(r'^\|\s*:?-{2,}', lines[i].strip()):
+                    rows.append(parse_row(lines[i]))
+                i += 1
+            anchor = build_table(doc, anchor, rows, text_width)
+            anchor = new_par(doc, anchor)._p  # 표 뒤 빈 줄
+            continue
+        m = re.match(r'^!\[(.*?)\]\((.*?)\)', s)
+        if m:
+            anchor = add_picture(doc, anchor, os.path.join(base, m.group(2)), m.group(1), text_width)
+            i += 1
+            continue
+        m = HEAD_RE.match(s)
+        if m and not m.group(2):  # 번호 없는 소제목 → 굵은 문단
+            p = new_par(doc, anchor)
+            add_inline(p, m.group(3), bold=True)
+            anchor = p._p
+            i += 1
+            continue
+        m = re.match(r'^(\s*)-\s+(.*)$', line)
+        if m:
+            level = 2 if len(m.group(1)) >= 2 else 1
+            p = new_par(doc, anchor)
+            set_bullet(p, level - 1)
+            add_inline(p, m.group(2))
+            anchor = p._p
+            i += 1
+            continue
+        p = new_par(doc, anchor)
+        add_inline(p, s)
+        anchor = p._p
+        i += 1
+    return anchor
+
+
+# ---------- 양식 구조 ----------
+
+def heading_level(p):
+    name = p.style.name if p.style is not None else ''
+    m = re.match(r'Heading (\d)', name)
+    return int(m.group(1)) if m else 0
+
+
+def body_items(doc):
+    for el in doc.element.body.iterchildren():
+        if el.tag == qn('w:p'):
+            yield el, Paragraph(el, doc._body)
+        else:
+            yield el, None
+
+
+def number_headings(doc):
+    """양식 제목에 번호를 매겨 [(번호, 단계, 요소)] 목록을 만든다(Heading 1~3)."""
+    cnt = [0, 0, 0]
+    out = []
+    for el, p in body_items(doc):
+        if p is None:
+            continue
+        lv = heading_level(p)
+        if 1 <= lv <= 3:
+            cnt[lv - 1] += 1
+            for k in range(lv, 3):
+                cnt[k] = 0
+            out.append(('.'.join(str(c) for c in cnt[:lv]), lv, el))
+    return out
+
+
+def clear_between(start, stop):
+    """start 다음부터 stop 앞까지의 형제 요소를 지운다(섹션 나눔 문단은 남긴다)."""
+    el = start.getnext()
+    while el is not None and el is not stop:
+        nxt = el.getnext()
+        if el.tag == qn('w:sectPr') or el.find('.//' + qn('w:sectPr')) is not None:
+            el = nxt
+            continue
+        el.getparent().remove(el)
+        el = nxt
+
+
+def fill_chapter(doc, ch, text_width):
+    title, sections, order = read_chapter_md(ch)
+    heads = number_headings(doc)
+    h1 = [h for h in heads if h[0] == str(ch)]
+    if not h1:
+        sys.exit(f'양식에서 {ch}장을 찾지 못했다')
+    # 장 제목: 분량 안내 제거, md 제목 반영
+    p1 = Paragraph(h1[0][2], doc._body)
+    set_text(p1, title or re.sub(r'\s*\(.*?\)\s*$', '', p1.text))
+    chapter_heads = [h for h in heads if h[0] == str(ch) or h[0].startswith(f'{ch}.')]
+    nxt_h1 = next((h[2] for h in heads if h[1] == 1 and h[0] == str(ch + 1)), None)
+    missing = [s for s in order if s not in {h[0] for h in chapter_heads}]
+    if missing:
+        print('경고: 양식에 없는 절 번호', missing)
+    for k, (num, lv, el) in enumerate(chapter_heads):
+        stop = chapter_heads[k + 1][2] if k + 1 < len(chapter_heads) else nxt_h1
+        clear_between(el, stop)
+        if num in sections:
+            sec = sections[num]
+            set_text(Paragraph(el, doc._body), sec['title'])
+            render(doc, el, sec['lines'], sec['base'], text_width)
+    # 장 끝에 쪽 나눔(다음 장이 새 쪽에서 시작하도록)
+    if nxt_h1 is not None:
+        last = nxt_h1.getprevious()
+        br = new_par(doc, last)
+        br.add_run().add_break(docx.enum.text.WD_BREAK.PAGE)
+
+
+def update_cover(doc):
+    for p in doc.paragraphs[:20]:
+        if '<시스템 명>' in p.text:
+            set_text(p, p.text.replace('<시스템 명>', SYSTEM_NAME))
+
+
+def enable_update_fields(doc):
+    settings = doc.settings.element
+    if settings.find(qn('w:updateFields')) is None:
+        e = OxmlElement('w:updateFields')
+        e.set(qn('w:val'), 'true')
+        settings.append(e)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--chapters', type=int, action='append', required=True)
+    ap.add_argument('--out', default=os.path.join(ROOT, 'report', f'{SYSTEM_NAME} 소프트웨어 아키텍처 명세.docx'))
+    a = ap.parse_args()
+    doc = docx.Document(TEMPLATE)
+    sec = doc.sections[0]
+    text_width = sec.page_width - sec.left_margin - sec.right_margin
+    update_cover(doc)
+    for ch in sorted(set(a.chapters)):
+        fill_chapter(doc, ch, text_width)
+    enable_update_fields(doc)
+    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    doc.save(a.out)
+    print('wrote', a.out)
+
+
+if __name__ == '__main__':
+    main()
