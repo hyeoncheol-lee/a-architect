@@ -101,6 +101,13 @@
 
 - 별도 브랜치를 만들지 않는다. `main`에서 커밋하고 `origin main`으로 push한다.
 - 작업 하나를 마칠 때마다 커밋하고 push한다.
+- **예외: 상시 에이전트 2개 구성**(Herdr 패널)
+  - **메인**(`main` 폴더): grill로 결정, 장 본문 작성, 로그 작성, 커밋·push, `assistant` 결과 병합.
+  - **`assistant`**(worktree `~/.herdr/worktrees/a-architect/support-work`, 브랜치 `support-work`): 그림 작성·변환·PNG 점검, 5장 그림 방법 시험, 메인이 정한 기계적 수정.
+    - `support-work` 브랜치에 커밋만 하고 push하지 않는다. 메인이 `main`으로 병합해 push한다.
+    - 결정을 내리지 않고, 로그를 쓰지 않는다. 끝나면 결과를 메인에 보고한다(메인이 로그에 적는다).
+    - 장 본문 md는 메인이 맡는다. `assistant`는 주로 `diagrams/`와 `study-docs/`를 고친다.
+  - 검토는 규칙 7대로 사용자가 요청할 때 report-reviewer를 띄운다.
 
 ## 규칙 6. Word 결과물은 사용자가 확인한다
 
