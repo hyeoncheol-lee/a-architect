@@ -63,4 +63,4 @@
 | E1·E2 | 토스페이먼츠: 「멱등키 헤더를 사용하면 같은 요청이 두 번 일어나도 실제로 요청이 이루어지지 않고 첫 번째 요청 응답과 같은 응답을 보내줍니다」, 「처음 요청에 사용한 날부터 15일간 유효」, 「첫 번째 요청이 처리 중일 때 같은 요청을 다시 보내면 HTTP 409 - IDEMPOTENT_REQUEST_PROCESSING」. 가용성·응답 시간 수치는 없음 | [토스페이먼츠 멱등키](https://docs.tosspayments.com/reference/using-api/idempotency-key) | 2.1.2 결제대행(사용자 결정: 링크·「멱등키」 표기 없이 사실만) |
 | E2 | PayPal 30초 페이지는 403으로 원문 확인 불가 → 쓰지 않음 | — | — |
 | E3 | FCM concept-options 페이지 404. scale-fcm: 「Set at least a 10 second timeout on send requests before retrying.」 송신 API SLO(95% 350ms)와 SLA는 원문에서 확인 안 됨(1차 요약 오류) | [FCM at scale](https://firebase.google.com/docs/cloud-messaging/scale-fcm) | 푸시 차례에 판단 |
-
+| E3 | FCM 메시지 수명 문서: message ID는 전달이 아니라 「accepted for delivery」, 기본 보관 4주(최대 2,419,200초), 「typically delivers messages immediately … might not always be possible」, 배터리 보호로 지연 가능. APNs 문서는 본문 로드 실패 | [FCM 메시지 수명](https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-lifespan), [FCM delivery](https://firebase.google.com/docs/cloud-messaging/understand-delivery) | 2.1.2 푸시(링크 없이 긍정 문장) |
