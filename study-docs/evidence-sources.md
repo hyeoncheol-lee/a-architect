@@ -55,3 +55,12 @@
 | E8 | 따릉이 민원 2,615건(5년, 2021 무렵): 방치 신고 34%, 기타 건의 23%, 대여소 설치·이전 16%, 연결거치 통행불편 9%. 시의회: 불편신고 1,694건(3년) 중 과다거치 통행불편 32%, 방치 17%. **결제·반납 오류 항목은 없음** | [천지일보(문진석 의원 국감)](https://www.newscj.com/news/articleView.html?idxno=912921), [서울신문](https://go.seoul.co.kr/news/newsView.php?id=20261118500077) | 민원 통계로는 P1~P5 순위를 받칠 수 없음(유형이 시스템 문제와 다름). 순위 근거는 다른 방식이 필요 |
 | E13 | 따릉이 고장 접수 2024년 16만 2,058건 → 2025년 11만 2,970건(서울시설공단 자료, 언론). 매년 10만 대 이상 고장, 약 2,000대 폐기. 서울 열린데이터광장에 고장신고 내역 공개 | [헤럴드경제](https://www.heraldk.com/article/2026091814451482547), [네이트 뉴스](https://news.nate.com/view/20260919n02114), [열린데이터광장 고장신고](https://data.seoul.go.kr/dataList/OA-15644/S/1/datasetView.do) | 자전거 고장 규모(하루 약 300~440건) 근거. 거치대 장비 고장 빈도는 따로 없음 |
 | E17 | 2024년 이용 4,385만여 건(서울시). 10년 누적 2억 5,017만 건. 2025년 이용량 15% 감소 보도(오마이뉴스 2026-01-17)와 서울시 해명(2026-01-19) | [서울시 10년 보도](https://mediahub.seoul.go.kr/archives/2016177), [서울시 해명자료](https://mediahub.seoul.go.kr/archives/2016837), [열린데이터광장 대여이력](https://data.seoul.go.kr/dataList/OA-15182/F/1/datasetView.do) | 지자체 애로사항(이용 감소)의 근거. 「10% 증가」 목표는 감소 추세에서 「전년 수준 회복 + α」로 다시 정할 필요 |
+
+## 6. 원문 확인 결과 (12-03 04:40, 원문을 열어 문장 확인)
+
+| # | 결과 | 출처 | 본문 반영 |
+|---|---|---|---|
+| E1·E2 | 토스페이먼츠: 「멱등키 헤더를 사용하면 같은 요청이 두 번 일어나도 실제로 요청이 이루어지지 않고 첫 번째 요청 응답과 같은 응답을 보내줍니다」, 「처음 요청에 사용한 날부터 15일간 유효」, 「첫 번째 요청이 처리 중일 때 같은 요청을 다시 보내면 HTTP 409 - IDEMPOTENT_REQUEST_PROCESSING」. 가용성·응답 시간 수치는 없음 | [토스페이먼츠 멱등키](https://docs.tosspayments.com/reference/using-api/idempotency-key) | 2.1.2 결제대행(사용자 결정: 링크·「멱등키」 표기 없이 사실만) |
+| E2 | PayPal 30초 페이지는 403으로 원문 확인 불가 → 쓰지 않음 | — | — |
+| E3 | FCM concept-options 페이지 404. scale-fcm: 「Set at least a 10 second timeout on send requests before retrying.」 송신 API SLO(95% 350ms)와 SLA는 원문에서 확인 안 됨(1차 요약 오류) | [FCM at scale](https://firebase.google.com/docs/cloud-messaging/scale-fcm) | 푸시 차례에 판단 |
+
