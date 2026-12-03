@@ -4,11 +4,11 @@ flowchart LR
   RD[인식 리더기]
   T[Timer]
   subgraph SYS[공공 자전거 대여 시스템]
-    C5[UC-02 자전거 대여]
     C1[UC-07 회원 가입]
     C3[UC-09 대여소 조회]
-    C4[UC-03 자전거 예약]
+    C5[UC-02 자전거 대여]
     C6[UC-04 미결제 요금 결제]
+    C4[UC-03 자전거 예약]
     C2[UC-08 로그인]
     C8[UC-01 자전거 반납]
     C10[UC-10 예약 자동 취소]
@@ -50,6 +50,8 @@ flowchart LR
   C4 -.->|«include»| C17
   C6 -.->|«include»| C17
   C17 --> PG
+  C6 -.->|«extend»| C5
+  C6 -.->|«extend»| C4
   C6 --> PS
   C8 --> PS
   C11 --> RD
