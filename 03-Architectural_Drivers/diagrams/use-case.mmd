@@ -4,62 +4,56 @@ flowchart LR
   RD[인식 리더기]
   T[Timer]
   subgraph SYS[공공 자전거 대여 시스템]
-    C1[UC-07 회원 가입]
-    C3[UC-09 대여소 조회]
-    C5[UC-02 자전거 대여]
-    C6[UC-04 미결제 요금 결제]
-    C4[UC-03 자전거 예약]
-    C2[UC-08 로그인]
-    C8[UC-01 자전거 반납]
-    C10[UC-10 예약 자동 취소]
-    C11[UC-05 대여소 장비 고장 감지]
-    C12[UC-11 재배치 대상 추천]
-    C13[UC-12 대여소 현황 관제]
-    C14[UC-13 거치대 원격 잠금 제어]
-    C15[UC-14 정비 대상 관리]
-    C16[UC-15 재배치 기준 설정]
-    C17[UC-06 결제 승인]
+    C07[UC-07 대여소 조회]
+    C02[UC-02 자전거 대여]
+    C03[UC-03 미결제 요금 결제]
+    C05[UC-05 자전거 예약]
+    C01[UC-01 자전거 반납]
+    C08[UC-08 예약 자동 취소]
+    C04[UC-04 대여소 장비 고장 감지]
+    C12[UC-12 재배치 대상 추천]
+    C10[UC-10 대여소 현황 관제]
+    C11[UC-11 거치대 원격 잠금 제어]
+    C09[UC-09 정비 대상 관리]
+    C13[UC-13 재배치 기준 설정]
+    C06[UC-06 결제 승인]
   end
   LK[거치대 잠금장치]
   CM[거치대 카메라]
   KS[키오스크]
   PG[결제대행 시스템]
   PS[푸시 알림 서비스]
-  U --> C1
-  U --> C2
-  U --> C3
-  U --> C4
-  U --> C5
-  U --> C6
-  M --> C2
-  RD --> C8
-  T --> C10
-  T --> C11
+  U --> C07
+  U --> C02
+  U --> C03
+  U --> C05
+  RD --> C01
+  T --> C08
+  T --> C04
   T --> C12
+  M --> C10
+  M --> C11
+  M --> C09
   M --> C13
-  M --> C14
-  M --> C15
-  M --> C16
-  C5 --> LK
-  C8 --> LK
-  C14 --> LK
-  C8 --> CM
-  C8 --> KS
-  C8 -.->|«include»| C17
-  C5 -.->|«include»| C17
-  C4 -.->|«include»| C17
-  C6 -.->|«include»| C17
-  C17 --> PG
-  C6 -.->|«extend»| C5
-  C6 -.->|«extend»| C4
-  C6 --> PS
-  C8 --> PS
-  C11 --> RD
+  C02 --> LK
+  C01 --> LK
   C11 --> LK
-  C11 --> CM
-  C11 --> KS
-  C11 --> PS
+  C01 --> CM
+  C01 --> KS
+  C01 -.->|«include»| C06
+  C05 -.->|«include»| C06
+  C03 -.->|«include»| C06
+  C06 --> PG
+  C03 -.->|«extend»| C02
+  C03 -.->|«extend»| C05
+  C03 --> PS
+  C01 --> PS
+  C04 --> RD
+  C04 --> LK
+  C04 --> CM
+  C04 --> KS
+  C04 --> PS
   C12 --> PS
-  C10 --> PS
+  C08 --> PS
   class U,M,RD,T,LK,CM,KS,PG,PS actor
-  class C1,C2,C3,C4,C5,C6,C8,C10,C11,C12,C13,C14,C15,C16,C17 usecase
+  class C01,C02,C03,C04,C05,C06,C07,C08,C09,C10,C11,C12,C13 usecase
