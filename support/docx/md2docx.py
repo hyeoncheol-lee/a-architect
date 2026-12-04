@@ -30,7 +30,7 @@ from docx.table import Table
 from docx.text.paragraph import Paragraph
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-TEMPLATE = os.path.join(ROOT, 'study-docs', '2026 AA 인증과제-보고서-양식-v4.2.docx')
+TEMPLATE = os.path.join(ROOT, 'study-docs', 'not-markdown', '2026 AA 인증과제-보고서-양식-v4.2.docx')
 SYSTEM_NAME = '공공 자전거 대여 시스템'
 CHAPTER_DIRS = {
     1: '01-Project_Overview',

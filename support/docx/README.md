@@ -1,6 +1,6 @@
 # md → 보고서 양식(docx) 변환
 
-장별 폴더의 md를 `study-docs/2026 AA 인증과제-보고서-양식-v4.2.docx` 양식에 채워 `report/`에 저장합니다.
+장별 폴더의 md를 `study-docs/not-markdown/2026 AA 인증과제-보고서-양식-v4.2.docx` 양식에 채워 `report/`에 저장합니다.
 
 ## 실행
 
