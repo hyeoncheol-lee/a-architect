@@ -455,3 +455,9 @@
 - 그림 쪽(그림 속 글자): 21, 22, 27 하단, 28, 38, 44, 46, 48, 50, 52, 54, 66, 73, 90, 91, 92, 111 하단. 이 쪽들은 슬라이드 제목과 주변 텍스트만 반영했다.
 - 2쪽 평가 비중 표는 열 대응이 불분명하다(F-01).
 - 그 외 텍스트는 모두 읽었다.
+
+### 8.4 99쪽 ISO/IEC 25010:2023 도표의 빨간색 항목 (2026-12-04 PDF 글자색으로 확인)
+- 사용자 전언: 교수님이 이 빨간색 항목들을 품질 속성으로 일반적으로 쓴다고 설명함
+- 주특성(빨간색): Performance Efficiency, Interaction capability, Reliability, Security, Safety
+- 부특성(빨간색): Functional Correctness(기능 적합성), Interoperability(호환성), Availability(신뢰성), Adaptability·Scalability·Installability(유연성), Modifiability·Testability(유지보수성)
+- 빨간색이 아닌 것(참고): Time Behavior·Capacity, Fault Tolerance, Recoverability, Faultlessness, 사용성 부특성 전부, Security 부특성 전부, Safety 부특성 전부
