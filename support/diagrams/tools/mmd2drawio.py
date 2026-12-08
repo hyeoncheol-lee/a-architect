@@ -82,6 +82,11 @@ def up40(v):
     return int(-(-v // G)) * G
 
 
+def text_w(t):
+    """글자 폭 어림(11pt): 한글 11, 그 밖 7."""
+    return max((sum(11 if ord(ch) > 0x2000 and ch not in '«»' else 7 for ch in ln) for ln in t.split('\n')), default=0)
+
+
 def esc(s):
     return html.escape(s, quote=True)
 
@@ -167,7 +172,7 @@ class Box:
         self.r, self.b, self.cx, self.cy = x + w, y + h, x + w / 2, y + h / 2
 
 
-def snap_layout(units, orig, size_of):
+def snap_layout(units, orig, size_of, pad_top=PAD, gap_of=lambda a, b: GAP):
     """한 부모(캔버스 또는 subgraph) 안의 도형 위치를 정한다.
     1) 크기를 통일한 뒤 머메이드의 중심 위치에 두고 40 격자로 반올림한다.
     2) 원래 중심이 ALIGN_TOL 안쪽이던 도형들은 같은 줄·열로 맞춘다.
@@ -206,7 +211,7 @@ def snap_layout(units, orig, size_of):
                         continue  # q가 원래 u의 앞(왼쪽·위)에 있던 도형만 본다
                     if (ov(olo(q), ohi(q), olo(u), ohi(u)) or
                             ov(pos[q][o], pos[q][o] + size[q][o], pos[u][o], pos[u][o] + size[u][o])):
-                        pos[u][ax] = max(pos[u][ax], pos[q][ax] + size[q][ax] + GAP)
+                        pos[u][ax] = max(pos[u][ax], pos[q][ax] + size[q][ax] + gap_of(q, u))
         for ax, grp in groups:  # 밀린 도형이 있으면 같은 줄·열 전체를 함께 민다
             c = max(pos[v][ax] + size[v][ax] / 2 for v in grp)
             for v in grp:
@@ -217,7 +222,7 @@ def snap_layout(units, orig, size_of):
     my = min(p[1] for p in pos.values())
     for u in units:
         pos[u][0] -= mx - PAD
-        pos[u][1] -= my - PAD
+        pos[u][1] -= my - pad_top
     w = max(pos[u][0] + size[u][0] for u in units) + PAD
     h = max(pos[u][1] + size[u][1] for u in units) + PAD
     return pos, size, (w, h)
@@ -229,10 +234,13 @@ def layout(lay, shapes):
     for c in lay['clusters']:
         cid = 'g_' + short_id(c['id'])
         b = c['box']
-        items[cid] = {'kind': 'group', 'text': c['label']}
+        items[cid] = {'kind': 'group', 'text': label_text(c)}
         orig[cid] = Box(b['x'], b['y'], b['w'], b['h'])
+    cluster_ids = {short_id(c['id']) for c in lay['clusters']}
     for n in lay['nodes']:
         nid = short_id(n['id'])
+        if nid in cluster_ids:  # 선이 subgraph에 이어지면 머메이드가 같은 이름의 노드를 하나 더 그린다: 뺀다
+            continue
         text = label_text(n)
         shp = shapes.get(nid, 'rect')
         if text.startswith('«actor»'):
@@ -258,9 +266,21 @@ def layout(lay, shapes):
         it = items[k]
         if it['kind'] == 'group':
             return place(k)
-        return SIZE[it['shape']]
+        w, h = SIZE[it['shape']]
+        return (G, G) if w < G and h < G else (w, h)  # 작은 도형은 한 칸(40)을 차지한다고 보고 배치한다
 
     gkind = shapes.get('__gkind__', {})
+    # 글자가 붙은 선으로 이어진 두 도형 사이는 글자가 들어갈 만큼 띄운다
+    ids_all = {it['id'] for it in items.values() if it['kind'] == 'node'} | {g[2:] for g in groups}
+    key = lambda x: ('n_' + x) if 'n_' + x in items else ('g_' + x)
+    label_gap = {}
+    for e in lay['edges']:
+        a, b = split_edge(e['id'], ids_all)
+        if a and e.get('label'):
+            pr = frozenset((key(a), key(b)))
+            mm = MULT_RE.match(e['label'])  # 가운데 이름 + 양 끝 multiplicity가 들어갈 폭
+            need = text_w(mm.group(2)) + sum(text_w(t) + 16 for t in (mm.group(1), mm.group(3)) if t)
+            label_gap[pr] = max(label_gap.get(pr, GAP), up40(need + G))
 
     def place(pid):
         units = kids.get(pid, [])
@@ -269,16 +289,46 @@ def layout(lay, shapes):
         units = [u for u in units if items[u].get('shape') != 'port']
         if not units:
             return (G * 2, G * 2)
-        pos, size, wh = snap_layout(units, orig, size_of)
+        # 제목이 두 줄 이상이면(3D 노드는 윗면만큼 더 내려온다) 안쪽 도형을 한 칸 더 내린다
+        lines = items[pid]['text'].count('\n') + 1 if pid != '1' else 1
+        pad_top = PAD * 2 if lines > 1 else PAD
+        is_layer = lambda k: gkind.get(k[2:]) == 'layer' and items[k]['kind'] == 'group'
+        # layer 사이는 두 칸을 띄워 맞물림(ball/socket)이 경계선에 걸리지 않게 한다
+        gap_of = lambda a, b: max(G * 2 if is_layer(a) and is_layer(b) else GAP,
+                                  label_gap.get(frozenset((a, b)), GAP))
+        pos, size, wh = snap_layout(units, orig, size_of, pad_top, gap_of)
         for u in units:
             x, y, w, h = pos[u][0], pos[u][1], size[u][0], size[u][1]
-            if w < G and h < G:  # 작은 도형은 중심을 격자에 둔다
+            if items[u]['kind'] == 'node' and SIZE[items[u]['shape']][0] < G:  # 작은 도형: 칸 모서리(격자점)에 중심을 둔다
+                w, h = SIZE[items[u]['shape']]
                 x, y = x - w / 2, y - h / 2
             result[u] = (x, y, w, h)
         return wh
 
     place('1')
+    align_layers(items, result, gkind)
     return items, result
+
+
+def align_layers(items, geo, gkind):
+    """위아래로 쌓인 같은 부모의 layer들은 왼쪽 끝과 폭을 맞추고, 안의 도형은 가운데로 옮긴다."""
+    by_parent = {}
+    for k, it in items.items():
+        if it['kind'] == 'group' and gkind.get(k[2:]) == 'layer' and k in geo:
+            by_parent.setdefault(it['parent'], []).append(k)
+    for ks in by_parent.values():
+        if len(ks) < 2:
+            continue
+        x0 = min(geo[k][0] for k in ks)
+        w = max(geo[k][2] for k in ks)
+        for k in ks:
+            x, y, w0, h = geo[k]
+            dx = r40((w - w0) / 2)
+            geo[k] = (x0, y, w, h)
+            for c, it in items.items():
+                if it['parent'] == k and c in geo:
+                    cx, cy, cw, ch = geo[c]
+                    geo[c] = (cx + dx, cy, cw, ch)
 
 
 # ---------- Use Case Diagram 전용 배치 ----------
@@ -449,6 +499,36 @@ def place_ports(items, geo, lay):
                 geo[p] = (w - half, c - half, SMALL, SMALL)
 
 
+def align_ifaces(items, geo, lay):
+    """제공 인터페이스(iface)가 포트 하나에만 이어져 있으면, 포트가 붙은 변에 맞춰 곧게 마주 보게 옮긴다."""
+    ids = {it['id'] for it in items.values() if it['kind'] == 'node'}
+
+    def absxy(k):
+        if k == '1':
+            return 0, 0
+        px, py = absxy(items[k]['parent'])
+        return px + geo[k][0], py + geo[k][1]
+    nbr = {}
+    for e in lay['edges']:
+        a, b = split_edge(e['id'], ids)
+        if a:
+            nbr.setdefault('n_' + a, []).append('n_' + b)
+            nbr.setdefault('n_' + b, []).append('n_' + a)
+    for k, it in items.items():
+        if it.get('shape') != 'iface' or k not in geo or len(nbr.get(k, [])) != 1:
+            continue
+        p = nbr[k][0]
+        if items[p].get('shape') != 'port':
+            continue
+        px, py = absxy(p)
+        ox, oy = absxy(items[k]['parent'])
+        x, y, w, h = geo[k]
+        if items[p].get('side') in ('top', 'bottom'):
+            geo[k] = (px + geo[p][2] / 2 - w / 2 - ox, y, w, h)
+        else:
+            geo[k] = (x, py + geo[p][3] / 2 - h / 2 - oy, w, h)
+
+
 MULT_RE = re.compile(r'^(?:\[([^\]]*)\])?\s*(.*?)\s*(?:\[([^\]]*)\])?$')
 
 
@@ -459,6 +539,7 @@ def build(src, lay, title):
     items, geo = layout(lay, {k: v for k, v in shapes.items() if k != '__hubs__'})
     gkind = shapes.get('__gkind__', {})
     place_ports(items, geo, lay)
+    align_ifaces(items, geo, lay)
     for k, (x, y, w, h) in list(geo.items()):  # 액터(폭 40)는 중심 x를 40 격자에 둔다
         if items[k]['kind'] == 'node' and items[k]['shape'] == 'actor':
             geo[k] = (x + 20, y, w, h)
@@ -505,7 +586,11 @@ def build(src, lay, title):
         it = items[k]
         x, y, w, h = geo[k]
         if it['kind'] == 'group' and gkind.get(k[2:]) in GROUP_STYLE:
-            style = GROUP_STYLE[gkind[k[2:]]] + (cstyles.get(k[2:]) or ('' if gkind[k[2:]] in ('exenv', 'component', 'layer') else GROUP_C)) + FONT
+            style = GROUP_STYLE[gkind[k[2:]]]
+            if gkind[k[2:]] == 'layer':  # 탭 폭을 제목에 맞춘다(한글 11, 그 밖 7 정도)
+                tw = text_w(it['text'])
+                style = style.replace('tabWidth=120;', f'tabWidth={min(w, up40(tw + 16))};')
+            style += (cstyles.get(k[2:]) or ('' if gkind[k[2:]] in ('exenv', 'component', 'layer') else GROUP_C)) + FONT
         elif it['kind'] == 'group':
             style = ('rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;' +
                      (cstyles.get(k[2:]) or GROUP_C) + FONT)
@@ -633,6 +718,29 @@ def build(src, lay, title):
                 f = (xb - A[CA[0]]) / span(a)
                 if 0.05 <= f <= 0.95:
                     frac[(i, 'out')] = round(f, 3)
+
+    # 흐름 방향 규칙이 없는 그림: 같은 줄(열)에서 마주 보는 두 도형 사이 선은 곧게 잇는다.
+    # 연결점은 작은 쪽 도형의 가운데(겹치는 구간 안일 때), 아니면 겹치는 구간 가운데 격자점
+    if not MA:
+        load = {k: len(v) for k, v in slots.items()}
+        for i, (e, a, b, sa, sb) in enumerate(edges):
+            if items[a].get('shape') in UML_SHAPES and items[b].get('shape') in UML_SHAPES:
+                continue
+            if {sa, sb} not in ({'left', 'right'}, {'top', 'bottom'}):
+                continue
+            if load[(a, sa)] != 1 or load[(b, sb)] != 1:
+                continue
+            c0, c1 = (1, 3) if sa in ('left', 'right') else (0, 2)
+            A, B = box(a), box(b)
+            lo, hi = max(A[c0], B[c0]), min(A[c1], B[c1])
+            if hi - lo < 1:
+                continue
+            small = A if A[c1] - A[c0] <= B[c1] - B[c0] else B
+            c = (small[c0] + small[c1]) / 2
+            if not lo < c < hi:
+                c = r40((lo + hi) / 2)
+            frac[(i, 'out')] = round((c - A[c0]) / (A[c1] - A[c0]), 4)
+            frac[(i, 'in')] = round((c - B[c0]) / (B[c1] - B[c0]), 4)
 
     def point(sd, f):
         return {'left': (0, f), 'right': (1, f), 'top': (f, 0), 'bottom': (f, 1)}[sd]

@@ -26,7 +26,9 @@ const fs = require('fs');
       });
       const clusters = [...svg.querySelectorAll('g.cluster')].map(g => {
         const r = g.querySelector('rect');
-        return { id: g.id, box: rel(r.getBoundingClientRect()), label: txt(g.querySelector('.cluster-label')) };
+        const cl = g.querySelector('.cluster-label');
+        const lab = cl ? (cl.querySelector('.nodeLabel') || cl) : null;
+        return { id: g.id, box: rel(r.getBoundingClientRect()), label: txt(cl), html: lab ? lab.innerHTML : '' };
       });
       const edges = [...svg.querySelectorAll('path.flowchart-link')].map(p => {
         let pts = [];
