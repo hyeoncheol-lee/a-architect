@@ -1,0 +1,26 @@
+flowchart TB
+  IReq((I요청))
+  subgraph L1["«layer» 표현"]
+    subgraph FC["«component»<br>요청 접수"]
+      p_in[" "]
+      p_out[" "]
+    end
+  end
+  subgraph L2["«layer» 업무 처리"]
+    subgraph BL["«component»<br>처리 관리"]
+      p_bl[" "]
+      p_bl_out[" "]
+    end
+  end
+  subgraph L3["«layer» 데이터 접근"]
+    subgraph DAC["«component»<br>기록 저장"]
+      p_dac[" "]
+    end
+  end
+  IReq --- p_in
+  p_out -->|"()I처리"| p_bl
+  p_bl_out -->|"()I기록"| p_dac
+  class L1,L2,L3 layer
+  class FC,BL,DAC component
+  class p_in,p_out,p_bl,p_bl_out,p_dac port
+  class IReq iface

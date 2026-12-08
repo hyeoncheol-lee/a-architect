@@ -29,7 +29,17 @@ def check(path):
         memo[cid] = (x, y, w, h)
         return memo[cid]
 
-    verts = [cid for cid, c in cells.items() if c.get('vertex') == '1']
+    # 선에 붙은 글자(multiplicity 등)는 도형이 아니므로 뺀다
+    verts = [cid for cid, c in cells.items() if c.get('vertex') == '1'
+             and not (c.get('parent') in cells and cells[c.get('parent')].get('edge') == '1')]
+
+    def ancestor(a, b):  # a가 b의 조상인가(포트·아이콘은 부모 경계에 걸친다)
+        p = cells[b].get('parent')
+        while p in cells:
+            if p == a:
+                return True
+            p = cells[p].get('parent')
+        return False
     off = []
     for cid in verts:
         g = cells[cid].find('mxGeometry')
@@ -48,7 +58,7 @@ def check(path):
     for i, a in enumerate(verts):
         for b in verts[i + 1:]:
             A, B = box(a), box(b)
-            if contains(A, B) or contains(B, A):
+            if contains(A, B) or contains(B, A) or ancestor(a, b) or ancestor(b, a):
                 continue
             if A[0] < B[0] + B[2] and B[0] < A[0] + A[2] and A[1] < B[1] + B[3] and B[1] < A[1] + A[3]:
                 hits.append((a, b))

@@ -1,0 +1,22 @@
+flowchart LR
+  DEV["«external»<br>외부 장치"]
+  LB["«device»<br>부하 분산기"]
+  subgraph AS["«server»<br>처리 서버(Active) [N]"]
+    subgraph EE["«executionEnvironment»<br>JRE on Ubuntu"]
+      A1["«artifact»<br>처리관리.jar"]
+    end
+  end
+  subgraph DB1["«server»<br>저장 서버(Primary)"]
+    D1[("기록 DB")]
+  end
+  subgraph DB2["«server»<br>저장 서버(Hot Spare)"]
+    D2[("기록 DB 복제")]
+  end
+  DEV ---|"[75만] 장비 보고 [1]"| LB
+  LB ---|"[1] [N]"| AS
+  AS --- DB1
+  DB1 -.-|복제| DB2
+  class DEV,LB node
+  class AS,DB1,DB2 node
+  class EE exenv
+  class A1 artifact

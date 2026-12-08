@@ -10,6 +10,13 @@ in="$1"; out="$2"; viewer="${3:-}"
 name="$(basename "${in%.mmd}")"
 work="$(mktemp -d)"
 mkdir -p "$out"
+# 시퀀스는 draw.io로 바꾸지 않고 머메이드로 바로 PNG를 만든다(lifeline·메시지·프래그먼트는 머메이드 표기 그대로)
+if grep -qE '^\s*sequenceDiagram' "$in"; then
+  mkdir -p "$out/png"
+  npx -y @mermaid-js/mermaid-cli@11.4.2 -i "$in" -o "$out/png/$name.png" -s 2 -b white -q     -c "$here/mermaid-config.json" ${PUPPETEER_CFG:+-p "$PUPPETEER_CFG"}
+  echo "png: $out/png/$name.png"
+  exit 0
+fi
 # 1) 머메이드로 SVG 렌더(배치 계산은 머메이드에 맡긴다). svgId는 기본값 my-svg를 쓴다
 npx -y @mermaid-js/mermaid-cli@11.4.2 -i "$in" -o "$work/$name.svg" -q ${PUPPETEER_CFG:+-p "$PUPPETEER_CFG"}
 # 2) SVG에서 노드·subgraph·선 좌표를 JSON으로 뽑는다

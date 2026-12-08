@@ -1,0 +1,21 @@
+sequenceDiagram
+  actor EXT as 외부 장치
+  box rgb(250,250,250) «node» 처리 서버
+    participant FC as :요청 접수
+    participant BL as :처리 관리
+  end
+  box rgb(250,250,250) «node» 저장 서버
+    participant DAC as :기록 저장
+  end
+  EXT->>+FC: report(id)
+  FC->>+BL: process(id)
+  alt 처음 받은 요청
+    BL->>+DAC: save(id, result)
+    DAC-->>-BL: ok
+  else 같은 요청을 다시 받음
+    BL->>DAC: find(id)
+    DAC-->>BL: result
+  end
+  Note over BL,DAC: ref 다른 Use Case(공통 처리)
+  BL-->>-FC: result
+  FC-->>-EXT: result

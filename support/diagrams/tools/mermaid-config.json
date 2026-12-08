@@ -1,0 +1,5 @@
+{
+  "theme": "default",
+  "themeVariables": { "fontFamily": "Malgun Gothic", "fontSize": "14px", "noteBkgColor": "#fff5ad", "noteBorderColor": "#aaaa33" },
+  "sequence": { "mirrorActors": false, "showSequenceNumbers": false, "actorMargin": 60, "boxMargin": 10 }
+}
