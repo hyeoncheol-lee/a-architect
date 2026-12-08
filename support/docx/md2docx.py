@@ -446,6 +446,58 @@ def enable_update_fields(doc):
         settings.append(e)
 
 
+# ---------- Interim 메모 ----------
+
+FEEDBACK_MAP = os.path.join(os.path.dirname(__file__), 'feedback-comments.json')
+
+
+def _anchor_runs(p):
+    runs = p.runs
+    return runs if runs else [p.add_run('')]
+
+
+def add_feedback_comments(doc, chapters):
+    """Interim 피드백 docx의 교수 메모를 원문 그대로 옮겨 달고, 같은 자리에 반영 메모를 단다.
+
+    달 자리는 feedback-comments.json에 둔다: after(그 뒤에서 찾을 제목 글자), anchor(문단 글자).
+    달 자리를 못 찾으면 경고를 내고 그 장 제목에 단다.
+    """
+    import json
+    cfg = json.load(open(FEEDBACK_MAP, encoding='utf-8'))
+    src = docx.Document(os.path.join(ROOT, cfg['source']))
+    originals = {str(c.comment_id): c for c in src.comments}
+    # 문서 순서의 모든 문단(표 안 포함)과 제목 여부
+    pars = [Paragraph(e, doc._body) for e in doc.element.body.iter(qn('w:p'))]
+    heads = {h[0]: h[2] for h in number_headings(doc)}
+    added = 0
+    for item in cfg['comments']:
+        if item['chapter'] not in chapters:
+            continue
+        orig = originals.get(item['id'])
+        if orig is None:
+            print(f"경고: 원본에 메모 {item['id']}가 없다")
+            continue
+        start = 0
+        if item.get('after'):
+            start = next((k for k, p in enumerate(pars) if heading_level(p) and item['after'] in p.text), None)
+        target = None
+        if start is not None:
+            target = next((p for p in pars[start:] if item['anchor'] in p.text), None)
+        if target is None:
+            print(f"경고: 메모 {item['id']}의 자리({item.get('after')} / {item['anchor']})를 못 찾아 {item['chapter']}장 제목에 단다")
+            target = Paragraph(heads[str(item['chapter'])], doc._body)
+        runs = _anchor_runs(target)
+        texts = [p.text for p in orig.paragraphs] or [orig.text]
+        c = doc.add_comment(runs, text=texts[0], author=orig.author, initials=orig.initials or '')
+        for t in texts[1:]:
+            c.add_paragraph(t)
+        if orig.timestamp is not None:
+            c._comment_elm.set(qn('w:date'), orig.timestamp.strftime('%Y-%m-%dT%H:%M:%SZ'))
+        doc.add_comment(runs, text=item['reply'], author=cfg['reply_author'], initials=cfg['reply_initials'])
+        added += 1
+    print(f'메모 {added}개와 반영 메모 {added}개를 달았다')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--chapters', type=int, action='append', required=True)
@@ -459,6 +511,7 @@ def main():
         fill_chapter(doc, ch, text_width)
     for e in doc.element.body.iter(qn('w:p')):  # 내부 표시 속성 제거
         e.attrib.pop('gap', None)
+    add_feedback_comments(doc, set(a.chapters))
     enable_update_fields(doc)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     doc.save(a.out)
