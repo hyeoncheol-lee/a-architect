@@ -15,11 +15,16 @@ PS -> SD : 동기화 또는 heartbeat(1초 동안 동기화가 없을 때)
 SD -> SS : 수신 알림
 destroy PS
 note over PS : 주 거점의 서버가 모두 멈춘다
+note over RD, SG : 주 거점의 경로 알림이 끊겨, 망이 대표 주소를\n예비 거점으로 잇는다(시스템이 지시하지 않음)
+group 판단 전에 예비 거점에 온 요청
+  RD -> SG : 반납 보고
+  SG -> SG : 주 거점으로 넘기지 못함(연결 실패)
+  SG --> RD : 처리하지 못함(처리된 기록 없음)
+end
 ... 3초 동안 아무 메시지도 받지 못함 ...
 SS -> SS : 주 거점이 멈춘 것으로 판단
 activate SS
 SS -> SG : 직접 처리로 전환(주 거점으로 넘기지 않음)
-note over RD, SG : 대표 주소가 예비 거점으로 이어진다
 RD -> SG : 반납 보고 다시 보냄(결과를 받지 못한 건)
 activate SG
 SG -> SS : 반납 처리 요청
