@@ -60,9 +60,14 @@ if [ "$os" = windows ]; then
   if [ ! -d "$gv_dir" ]; then
     gname="windows_10_cmake_Release_Graphviz-$GV_VER-win64.zip"
     echo "Graphviz $GV_VER 받는 중..."
-    curl -fsSL -o "$cache/$gname" "https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/$GV_VER/$gname"
-    sha_ok "$cache/$gname" "$GV_SHA" || { echo "Graphviz 해시가 맞지 않습니다"; rm -f "$cache/$gname"; return 1 2>/dev/null || exit 1; }
-    mkdir -p "$gv_dir" && unzip -q "$cache/$gname" -d "$gv_dir" && rm -f "$cache/$gname"
+    # Graphviz는 PlantUML 구조도에만 필요하다(시퀀스는 필요 없음). 받지 못하면 경고만 하고 smetana로 넘어간다.
+    if curl -fsSL -o "$cache/$gname" "https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/$GV_VER/$gname" \
+       && sha_ok "$cache/$gname" "$GV_SHA"; then
+      mkdir -p "$gv_dir" && unzip -q "$cache/$gname" -d "$gv_dir"
+    else
+      echo "경고: Graphviz를 받지 못했습니다(시퀀스는 영향 없음, 구조도는 smetana로 그림)"
+    fi
+    rm -f "$cache/$gname"
   fi
   GRAPHVIZ_DOT=$(ls "$gv_dir"/*/bin/dot.exe "$gv_dir"/bin/dot.exe 2>/dev/null | head -1)
 elif command -v dot >/dev/null; then

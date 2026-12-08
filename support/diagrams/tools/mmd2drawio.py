@@ -781,6 +781,39 @@ def build(src, lay, title):
     def uml(k):
         return items[k].get('shape') in UML_SHAPES
 
+    # 바깥 도형에서 subgraph 안의 도형으로 들어가는 선은, 글자를 경계 바깥 구간의 가운데에 둔다.
+    # 선 가운데에 두면 글자가 경계선이나 묶음 제목 위에 놓이기 쉽다.
+    def ancestors(k):
+        out = []
+        while k != '1':
+            k = items[k]['parent']
+            if k != '1':
+                out.append(k)
+        return out
+
+    for i, (e, a, b, sa, sb) in enumerate(edges):
+        if not e['label'] or i in label_pos or uml(a) or uml(b):
+            continue
+        ga, gb = ancestors(a), ancestors(b)
+        for out_end, side, in_groups, sign in ((a, sa, [g for g in gb if g not in ga], 1),):  # 바깥 → 묶음 안으로 들어가는 선만
+            # 바깥 끝이 다른 묶음 안에 있지 않을 때만(묶음 → 다른 묶음 선은 그대로 가운데)
+            if not in_groups or not set(ancestors(out_end)) <= set(ga) & set(gb):
+                continue
+            g = in_groups[-1]  # 가장 바깥 묶음
+            A = box(a)
+            B = box(b)
+            ex, ey = A[0] + point(sa, frac[(i, 'out')])[0] * geo[a][2], A[1] + point(sa, frac[(i, 'out')])[1] * geo[a][3]
+            nx, ny = B[0] + point(sb, frac[(i, 'in')])[0] * geo[b][2], B[1] + point(sb, frac[(i, 'in')])[1] * geo[b][3]
+            total = abs(ex - nx) + abs(ey - ny)
+            G_ = box(g)
+            px, py = (ex, ey) if out_end == a else (nx, ny)
+            border = {'bottom': G_[1], 'top': G_[3], 'right': G_[0], 'left': G_[2]}[side]
+            d = abs(border - (py if side in ('top', 'bottom') else px))
+            need = (text_w(e['label']) + 16) if side in ('left', 'right') else G  # 바깥 구간에 글자가 들어갈 만큼일 때만
+            if total > 0 and need <= d < total:
+                label_pos[i] = round(sign * (-1 + d / total), 3)
+            break
+
     for i, (e, a, b, sa, sb) in enumerate(edges):
         dashed = 'dotted' in e['cls'] or 'dashed' in e['cls']
         if uml(a) and uml(b):  # Use Case Diagram: 직선, 도형 경계에서 시작·끝
