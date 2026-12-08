@@ -211,7 +211,8 @@ node tools/render_drawio_png.js example/out example/out/png drawio/src/main/weba
 - `DRAWIO_VIEWER` 변수를 내보냅니다. 이후 `tools/convert.sh <입력.mmd> <출력 폴더> "$DRAWIO_VIEWER"`로 변환합니다.
 
 ### 3.5 한계 (최소판)
-- 머메이드 **flowchart만** 지원합니다. 시퀀스·UML 컴포넌트 표기는 보고서 전체 생성기에 있습니다(4절).
+- 머메이드 **flowchart만** draw.io로 바꿉니다. UML 컴포넌트 구조도(포트, ball/socket, `«layer»`)와 배치도(cube 노드, «executionEnvironment», «artifact», multiplicity)는 `class` 표기로 그립니다(`tools/mmd2drawio.py` 머리말, 예제 `example/{structure,deployment}_sample.mmd`).
+- 시퀀스는 `convert.sh`가 머메이드로 바로 PNG를 만들지만, ref 프레임이 없고 lifeline이 실선입니다. 보고서의 Sequence Diagram은 `support/plantuml`로 그립니다(예제 `support/plantuml/example/sequence_sample.puml`).
   - Actor·Use Case·Note는 3.4.1의 확장으로 그릴 수 있습니다.
 - 선의 꺾이는 경로는 draw.io 직교선 라우터에 맡깁니다.
   - 같은 두 열 사이를 지나는 선 여러 개가 같은 세로 구간을 나란히 쓸 수 있습니다. 예제 그림의 재구축 점선 두 개가 그렇습니다.

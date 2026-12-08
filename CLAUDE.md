@@ -22,7 +22,7 @@
 - **파일 이름**: 양식의 절 번호로 시작한다.
   - 예: `1.2-stakeholder-list.md`, `2.1.1-system-context-diagram.md`, `3.1.2-UC-01.md`
 - **다이어그램**:
-  - md 파일 안에 ` ```mermaid ` 블록으로 원본을 둔다.
+  - md 파일 안에 ` ```mermaid ` 블록으로 원본을 둔다(Sequence Diagram만 ` ```plantuml `, 규칙 3).
   - 그림 번호와 제목, 다이어그램에 대한 짧은 설명을 함께 적는다.
   - 결과물은 규칙 3의 도구로 만들어 같은 장 폴더의 `diagrams/` 아래에 둔다.
 - **보고서 본문이 아닌 작업 자료**는 장 폴더에 넣지 않고 `study-docs/`에 둔다.
@@ -53,12 +53,13 @@
 - 저장하기 전에 위 금지 표현이 있는지 확인한다.
   - 예: `grep -rnE "체크리스트|피드백|작성 방법|가이드|채점|평가 기준|안내 자료|과제|취약계층|엘리베이터|Elevator" 0*/`
 
-## 규칙 3. 그림은 `support/diagrams` 도구로 그린다
+## 규칙 3. 그림은 `support/diagrams` 도구로 그린다 (Sequence만 PlantUML)
 
-모든 다이어그램은 `support/diagrams/tools`의 변환 도구로 만든다.
+Sequence Diagram을 뺀 모든 다이어그램(Context, Use Case, Component 구조도, Deployment 배치도 등)은 `support/diagrams/tools`의 변환 도구로 만든다.
+Sequence Diagram은 UML 표기(점선 lifeline, ref 프레임)를 지키기 위해 `support/plantuml`로 만든다(아래 「Sequence Diagram」).
 그리는 규칙(40 격자, 도형 크기, 선, 색, 표기)은 `support/diagrams/README.md`를 따른다.
 
-**절차**
+**절차** (Sequence Diagram 외)
 
 1. 장 폴더의 md 파일에 머메이드 원본을 쓴다.
    - 같은 내용을 `<장 폴더>/diagrams/<그림이름>.mmd`로도 저장한다.
@@ -81,7 +82,22 @@
 - **모든 그림에는 범례를 단다.** md에서 그림 캡션 바로 아래에 `**범례**: 기호 = 의미, …` 한 줄을 둔다(docx에도 그대로 들어간다).
 - 색은 기본 테마 하나로 통일한다. 강조색은 이유가 있을 때만 쓰고, 그 의미를 범례에 적는다.
 - 그림은 본문 폭(약 16cm)에 맞춰 줄어든다. 글자가 6pt보다 작아지지 않도록 가로 폭을 좁게 그린다.
-- 도구가 지원하지 않는 그림(Sequence, Component의 포트·ball/socket, Deployment의 cube)은 그리기 전에 방법을 사용자와 정한다. 그림 원본이 머메이드라는 원칙은 그대로 지킨다.
+- Component 구조도·Deployment 배치도: `class <id> <이름>`으로 모양을 지정한다(표기는 `support/diagrams/tools/mmd2drawio.py` 머리말, 예제는 `support/diagrams/example/{structure,deployment}_sample.mmd`).
+  - subgraph: `node`(3D 노드), `exenv`(«executionEnvironment»), `component`(포트를 담는 상자), `layer`(«layer» 패키지)
+  - 노드: `node`, `component`, `artifact`, `port`(component subgraph 안에 둔다), `iface`(제공 인터페이스 ball)
+  - 선 글자 `"()이름"` = 요구·제공 인터페이스 ball/socket 맞물림, `"[a] 이름 [b]"` = 양 끝 multiplicity
+- 노드가 한 줄에 많이 늘어서면 글자가 6pt보다 작아진다. 배치도는 두 줄 이상으로 접어 그린다.
+
+**Sequence Diagram (PlantUML)**
+1. 장 폴더의 md 파일에 ` ```plantuml ` 블록으로 원본을 쓴다(다른 그림처럼 `<details>` 안에 둔다).
+   - 같은 내용을 `<장 폴더>/diagrams/<그림이름>.puml`로도 저장한다. **원본은 `.puml`이다.**
+   - 첫 줄들은 `@startuml <그림이름>`, `!include style.puml`(맑은 고딕, 머메이드 기본 색), `hide footbox`.
+   - 노드 구획은 `box "«node» 이름" ... end box`, 공통 흐름은 `ref over`, 조건은 `alt`/`opt`/`loop`/`par`.
+   - 예제: `support/plantuml/example/sequence_sample.puml`
+2. 환경 준비: `source support/plantuml/setup_plantuml.sh`(휴대용 JRE·plantuml을 `.cache/`에 받는다. Sequence는 Graphviz가 없어도 된다)
+3. 변환: `support/plantuml/render.sh <장 폴더>/diagrams/<그림이름>.puml <장 폴더>/diagrams/png`
+4. 점검 도구는 쓰지 않는다. PNG를 열어 글자 겹침·잘림을 직접 확인한다.
+5. md 본문에서 PNG를 참조하는 방법과 범례는 위와 같다.
 
 ## 규칙 4. 진행한 모든 사항을 `logs/`에 기록한다
 
