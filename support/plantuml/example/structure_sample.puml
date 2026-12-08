@@ -1,0 +1,25 @@
+@startuml structure_sample
+!include style.puml
+skinparam linetype ortho
+package "«layer» 표현" as L1 {
+  component "«component»\n요청 접수" as FC {
+    portin " " as p_in
+    portout " " as p_out
+  }
+}
+package "«layer» 업무 처리" as L2 {
+  component "«component»\n처리 관리" as BL {
+    portin " " as p_bl
+    portout " " as p_bl_out
+  }
+}
+package "«layer» 데이터 접근" as L3 {
+  component "«component»\n기록 저장" as DAC {
+    portin " " as p_dac
+  }
+}
+interface "I요청" as IReq
+IReq -down- p_in
+p_out -0)- p_bl : I처리
+p_bl_out -0)- p_dac : I기록
+@enduml

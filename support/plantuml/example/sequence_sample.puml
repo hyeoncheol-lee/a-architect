@@ -1,0 +1,30 @@
+@startuml sequence_sample
+!include style.puml
+hide footbox
+actor "외부 장치" as EXT
+box "«node» 처리 서버" #fafafa
+  participant ":요청 접수" as FC
+  participant ":처리 관리" as BL
+end box
+box "«node» 저장 서버" #fafafa
+  participant ":기록 저장" as DAC
+end box
+EXT -> FC : report(id)
+activate FC
+FC -> BL : process(id)
+activate BL
+alt 처음 받은 요청
+  BL -> DAC : save(id, result)
+  activate DAC
+  DAC --> BL : ok
+  deactivate DAC
+else 같은 요청을 다시 받음
+  BL -> DAC : find(id)
+  DAC --> BL : result
+end
+ref over BL, DAC : 다른 Use Case(공통 처리)
+BL --> FC : result
+deactivate BL
+FC --> EXT : result
+deactivate FC
+@enduml

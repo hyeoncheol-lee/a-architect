@@ -1,0 +1,21 @@
+@startuml deployment_sample
+!include style.puml
+left to right direction
+node "«external»\n외부 장치\n[75만]" as DEV
+node "«device»\n부하 분산기" as LB
+node "«server»\n처리 서버(Active)\n[N]" as AS {
+  node "«executionEnvironment»\nJRE on Ubuntu" as EE {
+    artifact "처리관리.jar" as A1
+  }
+}
+node "«server»\n저장 서버(Primary)" as DB1 {
+  database "기록 DB" as D1
+}
+node "«server»\n저장 서버(Hot Spare)" as DB2 {
+  database "기록 DB 복제" as D2
+}
+DEV "75만" -- "1" LB : 장비 보고
+LB "1" -- "N" AS
+AS -- DB1
+DB1 .. DB2 : 복제
+@enduml

@@ -1,0 +1,45 @@
+' 4·5장 그림 공통 모양. 각 원본 맨 앞에 !include style.puml
+' 2·3장 draw.io 그림과 같은 글꼴·색(머메이드 기본 테마: 노드 #ECECFF/#9370DB, 묶음 #ffffde/#aaaa33, 노트 #fff5ad)
+skinparam dpi 150
+skinparam shadowing false
+skinparam defaultFontName "Malgun Gothic"
+skinparam defaultFontSize 11
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 10
+skinparam componentStyle uml2
+skinparam component {
+  BackgroundColor #ECECFF
+  BorderColor #9370DB
+}
+skinparam interface {
+  BackgroundColor #ffffff
+  BorderColor #333333
+}
+skinparam node {
+  BackgroundColor #ffffde
+  BorderColor #aaaa33
+}
+skinparam artifact {
+  BackgroundColor #ffffff
+  BorderColor #9370DB
+}
+skinparam database {
+  BackgroundColor #ECECFF
+  BorderColor #9370DB
+}
+skinparam package {
+  BackgroundColor #ffffff
+  BorderColor #666666
+}
+skinparam sequence {
+  ParticipantBackgroundColor #ECECFF
+  ParticipantBorderColor #9370DB
+  LifeLineBorderColor #9370DB
+  BoxBackgroundColor #fafafa
+  BoxBorderColor #999999
+  GroupBorderColor #666666
+}
+skinparam note {
+  BackgroundColor #fff5ad
+  BorderColor #aaaa33
+}
