@@ -1,24 +1,19 @@
 flowchart TB
-  subgraph FS["기능 서버(대여·반납 처리, 장비 상태 점검)"]
-    FN["«component»<br>대여·반납,<br>고장 감지,<br>원격 잠금 제어"]
+  subgraph RS["대여·반납 처리 서버"]
+    RF["«component»<br>대여·반납,<br>원격 잠금 제어"]
   end
-  subgraph GS["장비 연동 서버 [주·예비]"]
-    SEL["«component»<br>변환 모듈 선택<br>(모델 이름으로)"]
-    MA["«component»<br>A사 잠금장치 변환"]
-    MB["«component»<br>B사 잠금장치 변환"]
-    MC["«component»<br>C사 잠금장치 변환<br>(새로 추가)"]
+  subgraph MS["장비 상태 점검 서버 [N]"]
+    MF["«component»<br>고장 감지<br>(1분 주기 조회)"]
   end
-  DA["«external»<br>A사 잠금장치"]
-  DB["«external»<br>B사 잠금장치"]
-  DC["«external»<br>C사 잠금장치"]
-  FN -->|"I잠금장치"| SEL
-  SEL --> MA
-  SEL --> MB
-  SEL --> MC
-  MA -->|"A사 API"| DA
-  MB -->|"B사 API"| DB
-  MC -->|"C사 API"| DC
-  class FS,GS node
-  class FN,SEL component
-  class MA,MB,MC component
-  class DA,DB,DC node
+  subgraph GS["장비 연동 서버"]
+    SEL["«component»<br>변환 모듈 선택"]
+    GM["«component»<br>잠금장치 변환 모듈<br>[모델 수]<br>(C사는 새로 추가)"]
+  end
+  DV["«external»<br>A사·B사·C사 잠금장치"]
+  RF -->|"I잠금장치"| SEL
+  MF -->|"I잠금장치"| SEL
+  SEL --> GM
+  GM -->|"모델별 API"| DV
+  class RS,MS,GS node
+  class RF,MF,SEL,GM component
+  class DV node
