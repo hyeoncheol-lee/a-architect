@@ -13,8 +13,10 @@ box "예비 거점" #fafafa
 end box
 PS -> SD : 동기화 또는 heartbeat(1초 동안 동기화가 없을 때)
 SD -> SS : 수신 알림
+SD --> PS : 저장했음 또는 heartbeat 응답
+|||
+PS -> PS : 주 거점의 서버가 모두 멈춘다
 destroy PS
-note over PS : 주 거점의 서버가 모두 멈춘다
 note over RD, SG : 주 거점의 경로 알림이 끊겨, 망이 대표 주소를\n예비 거점으로 잇는다(시스템이 지시하지 않음)
 group 판단 전에 예비 거점에 온 요청
   RD -> SG : 반납 보고
@@ -39,4 +41,5 @@ end
 SG --> RD : 처리 결과
 deactivate SG
 deactivate SS
+note over RD, SD : 거점 사이 연결만 끊긴 경우도 같은 흐름이다. 주 거점도 3초 동안 예비 거점의 응답을 받지 못하면\n스스로 경로 알림을 거두므로, 요청은 예비 거점으로 온다
 @enduml
