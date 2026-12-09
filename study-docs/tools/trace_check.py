@@ -24,6 +24,12 @@ def bad(cat, msg):
 
 
 LV = {'상': 3, '중': 2, '하': 1, 'H': 3, 'M': 2, 'L': 1}
+# QA로 이어지지 않는 SF가 실현되는 UC(본문에는 적지 않고 여기서만 관리, 내용으로 확인함)
+SF_UC_MANUAL = {
+    'SF-05': ['UC-01', 'UC-02'],   # QR 대여(UC-02), 꽂으면 반납·결제·안내(UC-01)
+    'SF-07': ['UC-01', 'UC-09'],   # 반납 때 촬영·파손 판정(UC-01 10~12, A3), 정비 대상 관리(UC-09)
+    'SF-10': ['UC-12', 'UC-13'],   # 재배치 대상 추천, 재배치 기준 설정
+}
 
 # ---------- 1장 ----------
 BG = {}
@@ -110,7 +116,12 @@ for q, v in QA.items():
             bad('A8 QA List', f'{q} I={v["I"][0]}가 출처 {s} 중요도 {SF[s]["I"]}와 다름')
 for s in SF:
     if not any(s in v['sf'] for v in QA.values()):
-        bad('A8 SF-QA', f'{s}에서 나온 QA가 없음(UC로만 이어지는지 2단계에서 확인)')
+        if s not in SF_UC_MANUAL:
+            bad('A8 SF-QA', f'{s}에서 나온 QA도, SF_UC_MANUAL의 UC도 없음')
+for s, ucs in SF_UC_MANUAL.items():
+    for u in ucs:
+        if u not in UCD:
+            bad('A8 SF-UC', f'SF_UC_MANUAL {s}의 {u}가 그림 3-1에 없음')
 for f in sorted(glob.glob(os.path.join(R, '03-Architectural_Drivers/3.2.[2-9]-QA-*.md'))):
     t = open(f, encoding='utf-8').read()
     m = re.search(r'^### [\d.]+ (QA-\d+) (.+?) Scenario$', t, re.M)
@@ -198,11 +209,13 @@ for b, v in BG.items():
     dd = [f'4.{top.index(q) + 1}' for q in qas if q in top]
     qs = ', '.join(f'{q}({QA[q]["rank"]})' for q in qas) or '-'
     L.append(f'| {b} {v["title"]} | {v["I"]} | {", ".join(sfs) or "**없음**"} | {qs} | {", ".join(dd) or "-"} |')
-L += ['', '## 2. SF → QA·UC', '', '| SF | 중요도 | Related BG | QA | QA의 Related UC |', '|---|---|---|---|---|']
+L += ['', '## 2. SF → QA·UC', '', 'QA로 이어지지 않는 SF의 UC는 내용으로 확인해 「직접 확인한 UC」에 적었다(본문에는 SF → UC 표를 두지 않는다).', '',
+      '| SF | 중요도 | Related BG | QA | QA의 Related UC | 직접 확인한 UC |', '|---|---|---|---|---|---|']
 for s, v in SF.items():
     qas = [q for q, x in QA.items() if s in x['sf']]
     ucs = sorted({u for q in qas for u in QA[q]['uc']})
-    L.append(f'| {s} {v["title"]} | {v["I"]} | {", ".join(v["bg"])} | {", ".join(qas) or "-"} | {", ".join(ucs) or "-"} |')
+    man = ', '.join(SF_UC_MANUAL.get(s, [])) or '-'
+    L.append(f'| {s} {v["title"]} | {v["I"]} | {", ".join(v["bg"])} | {", ".join(qas) or "-"} | {", ".join(ucs) or "-"} | {man} |')
 L += ['', '## 3. QA → 문제·UC·SF·4장', '', '| 순위 | QA | (I) | 관련 문제 | UC | SF | 4장 |', '|---|---|---|---|---|---|---|']
 for q, v in QA.items():
     dd = '4.' + str(top.index(q) + 1) if q in top else '-'
@@ -221,7 +234,7 @@ else:
     L.append('없음')
 L += ['', '## 7. 기계로 보지 못한 것(2단계 의미 대조 대상)', '',
       '- A1·A3: 1.1 문제 ↔ 1.2 애로사항 ↔ 1.3 BG의 내용 대응(BG 표에 문제 ID 칸이 없음)',
-      '- SF → UC: UC 명세에 SF 칸이 없어, QA로 이어지지 않는 SF가 어느 UC로 실현되는지는 내용으로 확인',
+      '- SF → UC: 양식의 UC 명세에 SF 칸이 없다. QA로 이어지지 않는 SF(SF-05·07·10)의 UC는 SF_UC_MANUAL에 내용으로 확인해 적었다',
       '- A6 인터페이스 방향, A9 가정 수치, A10 EE 품질 수준, A11 목표치 도출, A13 공유 데이터 이름, A14 Design Goal 내용']
 open(os.path.join(R, 'study-docs/traceability-matrix.md'), 'w', encoding='utf-8').write('\n'.join(L) + '\n')
 print(f'issues={len(issues)}')
