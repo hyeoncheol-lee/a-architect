@@ -64,3 +64,11 @@
 | E2 | PayPal 30초 페이지는 403으로 원문 확인 불가 → 쓰지 않음 | — | — |
 | E3 | FCM concept-options 페이지 404. scale-fcm: 「Set at least a 10 second timeout on send requests before retrying.」 송신 API SLO(95% 350ms)와 SLA는 원문에서 확인 안 됨(1차 요약 오류) | [FCM at scale](https://firebase.google.com/docs/cloud-messaging/scale-fcm) | 푸시 차례에 판단 |
 | E3 | FCM 메시지 수명 문서: message ID는 전달이 아니라 「accepted for delivery」, 기본 보관 4주(최대 2,419,200초), 「typically delivers messages immediately … might not always be possible」, 배터리 보호로 지연 가능. APNs 문서는 본문 로드 실패 | [FCM 메시지 수명](https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-lifespan), [FCM delivery](https://firebase.google.com/docs/cloud-messaging/understand-delivery) | 2.1.2 푸시(링크 없이 긍정 문장) |
+
+## 7. 4.1 QA-01 요청 경로 전환 시간 (12-09, 웹 검색 요약 — 원문 정독 전)
+
+| # | 결과 | 출처 | 본문 반영 |
+|---|---|---|---|
+| N1 | BGP 기본 타이머만 쓰면 장애 감지 60~90초(hold 90초). BFD를 쓰면 AWS Direct Connect 최소 설정 약 0.9초(3×300ms), Google Cloud Router 기본 BFD 약 5초 | [AWS Direct Connect failover](https://aws.amazon.com/blogs/networking-and-content-delivery/best-practices-to-optimize-failover-times-for-overlay-tunnels-on-aws-direct-connect), [Google Cloud BFD](https://docs.cloud.google.com/network-connectivity/docs/router/concepts/bfd) | 숫자는 본문에 쓰지 않음. 위험 ③ 대응 「연결이 끊긴 것을 1초 안팎에 감지하는 망 구성」 근거 |
+| N2 | 전환 시간 = BFD 타이머 + BGP 상태 전파. 여러 DC 구성에서 공격적 BFD 설정 때 실제 끊김 약 3.5초 사례. Azure ExpressRoute는 BFD를 써도 전체 수렴 최대 1분 | [ipSpace](https://blog.ipspace.net/kb/BGPHighAvailability/30-Controlling-BGP-Convergence/), [Fortinet](https://community.fortinet.com/fortigate-3/technical-tip-unexpected-3-4-second-outage-during-ha-failover-when-using-bgp-with-bfd-in-multi-dc-fortigate-clusters-226106), [Azure ExpressRoute BFD](https://learn.microsoft.com/azure/expressroute/expressroute-bfd) | 7초는 가능하나 보장 안 됨 → 위험 ③ 가능성 「중간」, 시험으로 확인 |
+| N3 | AWS Global Accelerator 상태 검사 간격 10초 또는 30초(기본 30), 연속 실패 횟수 기준 → 7초 안 전환 불가. DNS 전환은 캐시 때문에 더 느림 | [AWS Global Accelerator health check](https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups-health-check-options.html) | 상태 검사형 전역 부하 분산·DNS는 조건 미달 |
