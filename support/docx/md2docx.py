@@ -25,7 +25,7 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Emu, Pt
+from docx.shared import Cm, Emu, Pt
 from docx.table import Table
 from docx.text.paragraph import Paragraph
 
@@ -267,6 +267,9 @@ def build_table(doc, anchor, rows, text_width):
     return t._tbl
 
 
+MAX_PIC_H = 0  # main에서 정한다(그림 높이 상한, EMU)
+
+
 def add_picture(doc, anchor, path, caption, text_width):
     p = new_par(doc, anchor)
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -314,13 +317,13 @@ def render(doc, anchor, lines, base, text_width):
         m = re.match(r'^!\[(.*?)\]\((.*?)\)(\{(width|scale)=(\d+)%\})?', s)
         if m:
             path = os.path.join(base, m.group(2))
-            if m.group(4) == 'scale':  # 원본 크기(Word 기준 96 dpi) 대비 비율
-                from docx.image.image import Image as _Img
-                w = int(_Img.from_file(path).px_width / 96 * 914400 * int(m.group(5)) / 100)
-            elif m.group(4) == 'width':  # 본문 폭 대비 비율
-                w = int(text_width * int(m.group(5)) / 100)
-            else:
-                w = text_width
+            # md의 {width|scale=..%}는 무시한다: 그림은 본문 폭에 꽉 채우고,
+            # 높이가 MAX_PIC_H(본문 높이의 80%)를 넘으면 높이에 맞춰 줄인다(캡션·범례가 같은 쪽에 남도록)
+            from docx.image.image import Image as _Img
+            img = _Img.from_file(path)
+            w = text_width
+            if MAX_PIC_H and text_width * img.px_height / img.px_width > MAX_PIC_H:
+                w = int(MAX_PIC_H * img.px_width / img.px_height)
             anchor = add_picture(doc, anchor, path, m.group(1), w)
             i += 1
             continue
@@ -504,8 +507,12 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'report', f'{SYSTEM_NAME} 소프트웨어 아키텍처 명세.docx'))
     a = ap.parse_args()
     doc = docx.Document(TEMPLATE)
+    for sec in doc.sections:  # 여백 「좁게」(Word 기본값, 사방 1.27cm)
+        sec.top_margin = sec.bottom_margin = sec.left_margin = sec.right_margin = Cm(1.27)
     sec = doc.sections[0]
     text_width = sec.page_width - sec.left_margin - sec.right_margin
+    global MAX_PIC_H
+    MAX_PIC_H = int((sec.page_height - sec.top_margin - sec.bottom_margin) * 0.8)
     update_cover(doc)
     for ch in sorted(set(a.chapters)):
         fill_chapter(doc, ch, text_width)
