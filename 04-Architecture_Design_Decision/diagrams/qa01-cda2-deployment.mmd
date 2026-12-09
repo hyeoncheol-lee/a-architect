@@ -3,12 +3,12 @@ flowchart TB
   subgraph P["주 거점"]
     PG["«server»<br>요청 접수 서버"]
     PS["«server»<br>대여·반납 처리 서버<br>(순번 매김·바깥 명령)"]
-    PD["«server»<br>기록 저장 서버"]
+    PD["«server»<br>대여·반납 기록 저장 서버"]
   end
   subgraph S["예비 거점"]
     SG["«server»<br>요청 접수 서버"]
     SS["«server»<br>대여·반납 처리 서버<br>(같은 처리·장애 감시)"]
-    SD["«server»<br>기록 저장 서버"]
+    SD["«server»<br>대여·반납 기록 저장 서버"]
   end
   EXT --> PG
   EXT -.-> SG
