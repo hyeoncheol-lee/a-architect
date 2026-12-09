@@ -314,16 +314,18 @@ def render(doc, anchor, lines, base, text_width):
             gap._p.set('gap', '1')  # 표 뒤 간격 표시(저장 전에 지운다)
             anchor = gap._p
             continue
-        m = re.match(r'^!\[(.*?)\]\((.*?)\)(\{(width|scale)=(\d+)%\})?', s)
+        m = re.match(r'^!\[(.*?)\]\((.*?)\)(\{(width|scale|fit)=(\d+)%\})?', s)
         if m:
             path = os.path.join(base, m.group(2))
-            # md의 {width|scale=..%}는 무시한다: 그림은 본문 폭에 꽉 채우고,
+            # md의 {width|scale=..%}는 무시한다({fit=..%}만 따른다: 맞춘 크기 대비 비율). 그림은 본문 폭에 꽉 채우고,
             # 높이가 MAX_PIC_H(본문 높이의 80%)를 넘으면 높이에 맞춰 줄인다(캡션·범례가 같은 쪽에 남도록)
             from docx.image.image import Image as _Img
             img = _Img.from_file(path)
             w = text_width
             if MAX_PIC_H and text_width * img.px_height / img.px_width > MAX_PIC_H:
                 w = int(MAX_PIC_H * img.px_width / img.px_height)
+            if m.group(4) == 'fit':
+                w = int(w * int(m.group(5)) / 100)
             anchor = add_picture(doc, anchor, path, m.group(1), w)
             i += 1
             continue
