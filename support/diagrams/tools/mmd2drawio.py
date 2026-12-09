@@ -67,8 +67,8 @@ STYLE = {
     'iface': 'ellipse;html=1;fillColor=#ffffff;strokeColor=#333333;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=4;',
 }
 GROUP_STYLE = {
-    'node': 'shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=center;spacingTop=4;',
-    'exenv': 'shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=center;spacingTop=4;fillColor=#ffffff;strokeColor=#aaaa33;',
+    'node': 'shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=6;spacingTop=4;',
+    'exenv': 'shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=6;spacingTop=4;fillColor=#ffffff;strokeColor=#aaaa33;',
     'component': 'rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=center;spacingTop=6;' + NODE_C,
     'layer': 'shape=folder;tabWidth=120;tabHeight=20;tabPosition=left;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=6;spacingTop=0;fillColor=#ffffff;strokeColor=#666666;',
 }
