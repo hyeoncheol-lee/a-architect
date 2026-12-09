@@ -1,0 +1,11 @@
+flowchart TB
+  DEV["«external»<br>대여소 장비<br>[300만]"]
+  subgraph P["주 거점"]
+    MS["«server»<br>장비 상태 점검 서버 [N]<br>(배정된 대여소 몫, 서로 heartbeat)"]
+    ST["«server»<br>배정표·장비 상태 저장"]
+    RS["«server»<br>대여·반납 처리 서버"]
+  end
+  DEV -->|"상태 응답(1분 주기)"| MS
+  MS -->|"바뀐 상태"| ST
+  MS -.->|"사용 중지 판정"| RS
+  class DEV,MS,ST,RS node
