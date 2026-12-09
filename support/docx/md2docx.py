@@ -418,6 +418,32 @@ def fill_chapter(doc, ch, text_width):
     chapter_heads = [h for h in heads if h[0] == str(ch) or h[0].startswith(f'{ch}.')]
     nxt_h1 = next((h[2] for h in heads if h[1] == 1 and h[0] == str(ch + 1)), None)
     missing = [s for s in order if s not in {h[0] for h in chapter_heads}]
+    # 양식에 없는 하위 절(예: 4.2.1)은 같은 단계의 양식 제목을 복사해 부모 절 끝에 새로 만든다
+    made = []
+    for num in missing:
+        parent = num.rsplit('.', 1)[0]
+        lv = num.count('.') + 1
+        par = next((h for h in heads if h[0] == parent), None)
+        proto = next((h for h in heads if h[1] == lv), None)
+        if par is None or proto is None:
+            continue
+        k = heads.index(par)
+        stop = next((h[2] for h in heads[k + 1:] if h[1] <= par[1]), nxt_h1)
+        new = copy.deepcopy(proto[2])
+        for c in list(new):
+            if c.tag != qn('w:pPr'):
+                new.remove(c)
+        if stop is not None:
+            stop.addprevious(new)
+        else:
+            heads[-1][2].getparent().append(new)
+        set_text(Paragraph(new, doc._body), num)
+        made.append(num)
+    if made:
+        heads = number_headings(doc)
+        chapter_heads = [h for h in heads if h[0] == str(ch) or h[0].startswith(f'{ch}.')]
+        nxt_h1 = next((h[2] for h in heads if h[1] == 1 and h[0] == str(ch + 1)), None)
+    missing = [s for s in order if s not in {h[0] for h in chapter_heads}]
     if missing:
         print('경고: 양식에 없는 절 번호', missing)
     for k, (num, lv, el) in enumerate(chapter_heads):
