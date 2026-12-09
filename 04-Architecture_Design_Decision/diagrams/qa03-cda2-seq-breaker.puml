@@ -1,0 +1,46 @@
+@startuml qa03-cda2-seq-breaker
+!include style.puml
+hide footbox
+skinparam BoxPadding 10
+box "주 거점" #fafafa
+  participant ":후속 작업 처리" as PW
+  participant ":결제대행 상태 관리" as CB
+  database ":대여·반납 기록 저장" as DB
+end box
+participant "결제대행 시스템" as PG
+participant "푸시 알림 서비스" as PN
+group 정상
+  PW -> CB : 결제 요청 가능?
+  CB --> PW : 정상
+  PW -> PG : 결제 요청([결제 요청 번호])
+  ... 응답 없음(대기 한도) ...
+  PW -> PG : 같은 번호로 결과 확인
+  ... 응답 없음(대기 한도) ...
+  PW -> DB : "결제 확인 필요"(보낸 적 있음)
+  PW -> CB : 무응답 기록
+  CB -> CB : 연속 무응답이 설정값을 넘으면 「중단」
+end
+group 중단
+  PW -> CB : 결제 요청 가능?
+  CB --> PW : 중단
+  PW -> DB : "결제 확인 필요"(보낸 적 없음)
+  PW -> PN : "결제 확인 중" 알림
+  loop 시험 간격마다
+    CB -> PG : 남은 건 하나를 같은 번호로 확인
+  end
+end
+note over CB, PG : 결제대행 시스템이 복구되어 확인에 응답한다
+CB -> CB : 「시험」
+group 시험(쌓인 건을 속도를 제한해 처리)
+  loop 남은 "결제 확인 필요" 건
+    alt 보낸 적 있음
+      PW -> PG : 같은 번호로 결과 확인(처리 내역이 없으면 같은 번호로 다시 요청)
+    else 보낸 적 없음
+      PW -> PG : 같은 번호로 결제 요청
+    end
+    PG --> PW : 승인 또는 거절
+    PW -> DB : "결제 완료" 또는 [미결제 요금]
+  end
+  CB -> CB : 응답이 이어지면 「정상」
+end
+@enduml
