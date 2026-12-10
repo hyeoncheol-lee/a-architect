@@ -1,0 +1,33 @@
+@startuml qa03-cda1-seq-static
+!include style.puml
+hide footbox
+skinparam BoxPadding 10
+box "«node» 장비 상태 점검 서버 [N+1]" #fafafa
+  participant ":점검 5번" as S5
+  participant ":점검 6번" as S6
+end box
+box "«node» 장비 상태 DB [Primary·Replica]" #fafafa
+  database ":장비 상태 DB" as DB
+end box
+participant "대여소 장비" as DEV
+note over S5, S6 : 주기 시작
+S5 -> DB : 배정표 읽기(몫 A)
+S6 -> DB : 배정표 읽기(몫 B)
+loop 몫 A의 대여소마다(6번도 몫 B로 같이 되풀이)
+  S5 -> DEV : 상태 조회(비동기)
+  DEV --> S5 : 응답 또는 무응답(대기 상한)
+  S5 -> S5 : 연속 무응답 횟수를 서버 안에서 셈
+end
+S5 -> DB : 바뀐 상태
+S5 -> S6 : heartbeat(1초마다)
+... 5번이 주기 중간에 멈춤 ...
+S5 -[hidden]> S5
+destroy S5
+note over S6 : heartbeat가 끊김\n→ 배정표에 정한 대로 몫 A를 넘겨받음
+loop 몫 B와 몫 A의 남은 대여소마다
+  S6 -> DEV : 상태 조회(비동기)
+  DEV --> S6 : 응답 또는 무응답
+end
+S6 -> DB : 바뀐 상태
+note over S6, DEV : 6번 한 대가 두 몫을 맡아 60초를 넘길 수 있다
+@enduml
