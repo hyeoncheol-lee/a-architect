@@ -98,3 +98,7 @@
 | S1 | Bulkhead pattern (Azure Architecture Center) | 요소를 풀로 나눠 하나가 실패·과부하여도 나머지가 계속 동작. 중요한 소비자와 일반 소비자를 분리하는 용도 | https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead |
 | S2 | Noisy Neighbor antipattern | 공유 시스템에서 한 쪽의 활동이 다른 쪽 사용에 나쁜 영향. 전용 자원으로 완화 | https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor |
 | 판단 | 「서버가 초당 5만 건을 감당 못 한다」는 근거는 약함([N+1] 묶음은 대수로 늘림). 근거가 서는 논리는 「공유하면 반납의 기다리는 시간이 장비 쪽 부하(평소 5만 + 무응답 재시도·대량 재접속 같은 예측 못 한 증가)에 따라 흔들린다 → 분리(bulkhead) vs 공유+몫 제한」 | | |
+
+## 11. QA-05 개인정보 보호의 법적 근거 (12-10, 확인 전 메모)
+- 본문(1.1 P8, 3.2.6 근거)은 조항 번호 없이 「개인정보 보호법에 따라 안전조치 의무」로만 씀.
+- 확인할 것(법령 원문 대조 전): 개인정보 보호법 제29조(안전조치의무), 개인정보의 안전성 확보조치 기준(개인정보보호위원회 고시)의 암호화 조항, 가명정보 처리(제28조의2 이하). 4.5 Approach 비교(암호화 vs 식별 정보 분리)의 근거로 쓸지 판단.
