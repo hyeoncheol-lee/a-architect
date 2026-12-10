@@ -1,21 +1,18 @@
 flowchart TB
   EXT["«external»<br>이용자 앱·대여소 장비"]
-  subgraph P["주 거점"]
-    PG["«server»<br>요청 접수 서버"]
-    PS["«server»<br>대여·반납 처리 서버<br>(순번 매김·바깥 명령)"]
-    PD["«server»<br>대여·반납 DB"]
+  subgraph DC["데이터센터"]
+    GA["«server»<br>요청 접수 서버(사용)"]
+    GB["«server»<br>요청 접수 서버(대기)"]
+    PA["«server»<br>대여·반납 처리 서버(사용)"]
+    PB["«server»<br>대여·반납 처리 서버(대기)"]
+    PD["«server»<br>대여·반납 DB(Primary)"]
+    RP["«server»<br>대여·반납 DB(Replica)"]
   end
-  subgraph S["예비 거점"]
-    SG["«server»<br>요청 접수 서버"]
-    SS["«server»<br>대여·반납 처리 서버<br>(같은 처리·장애 감시)"]
-    SD["«server»<br>대여·반납 DB"]
-  end
-  EXT --> PG
-  EXT -.-> SG
-  PG -->|"처리 요청"| PS
-  PS --> PD
-  PS -->|"순번 매긴 입력 전달(heartbeat 겸함)"| SS
-  SG -.->|"평소: 드물게 넘김"| PS
-  SS --> SD
-  SG -.->|"주 거점 장애 발생 시"| SS
-  class EXT,PG,PS,PD,SG,SS,SD node
+  EXT -->|"서비스 주소"| GA
+  GA -.->|"heartbeat"| GB
+  GA -->|"처리 요청"| PA
+  PA -.->|"heartbeat"| PB
+  PA -->|"읽기·쓰기"| PD
+  PD -->|"매 건 동기 복제"| RP
+  RP -.->|"Primary 감시"| PD
+  class EXT,GA,GB,PA,PB,PD,RP node

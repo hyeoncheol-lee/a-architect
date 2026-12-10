@@ -1,0 +1,34 @@
+@startuml qa01-cda1-seq-db-failover
+!include style.puml
+hide footbox
+skinparam BoxPadding 10
+box "데이터센터" #fafafa
+  participant ":대여·반납 처리" as PS
+  database ":대여·반납 DB\n(Primary)" as PD
+  database ":대여·반납 DB\n(Replica)" as RP
+end box
+PS -> PD : 반납 기록 저장
+activate PD
+PD -> RP : 같은 기록 복제(매 건)
+RP --> PD : 복제했음
+PD --> PS : 저장 완료
+deactivate PD
+note over PS, RP : Replica에도 저장된 뒤에만 저장 완료를 답한다\n(확정을 알린 기록은 두 DB에 모두 있음)
+PD -> PD : Primary가 멈춘다
+destroy PD
+loop 1초마다
+  RP -> PD : 상태 점검
+end
+note over RP : 3번 잇달아 응답이 없으면\nPrimary가 멈춘 것으로 판단
+group 전환 동안(약 30초)
+  PS -> RP : 반납 기록 저장
+  RP --> PS : 쓰기 불가(전환 중)
+  PS -> PS : 「처리하지 못함」으로 답한다
+end
+RP -> RP : Primary로 바뀌고 DB 주소를 넘겨받음
+activate RP
+PS -> RP : 반납 기록 저장(다시 보낸 요청)
+RP --> PS : 저장 완료
+deactivate RP
+note over PS, RP : 멈췄던 서버는 복구한 뒤 새 Primary의 기록을 받아 Replica로 다시 들어간다
+@enduml
