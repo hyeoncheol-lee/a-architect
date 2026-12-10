@@ -2,8 +2,10 @@
 !include style.puml
 hide footbox
 skinparam BoxPadding 10
-box "주 거점" #fafafa
+box "«node» 후속 작업 처리 서버 [N+1]" #fafafa
   participant ":후속 작업 처리" as PW
+end box
+box "«node» 대여·반납 DB [Primary·Replica]" #fafafa
   database ":대여·반납 DB" as DB
 end box
 participant "결제대행 시스템" as PG
