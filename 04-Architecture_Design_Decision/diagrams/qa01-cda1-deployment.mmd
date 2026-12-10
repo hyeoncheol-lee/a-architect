@@ -1,16 +1,35 @@
-flowchart TB
-  EXT["«external»<br>이용자 앱·대여소 장비"]
-  subgraph DC["데이터센터"]
-    LB["«device»<br>load balancer<br>[2: 사용·대기]"]
-    GW["«server»<br>요청 접수 서버<br>[N+1]"]
-    PS["«server»<br>대여·반납 처리 서버<br>[N+1]"]
+flowchart LR
+  subgraph LBP["① load balancer 쌍(앱·장비 요청 수신)"]
+    LB1["«device»<br>load balancer(사용)"]
+    LB2["«device»<br>load balancer(대기)"]
+    LB1 -.->|"heartbeat 1초"| LB2
+  end
+  subgraph RSG["② 대여·반납 처리 서버 묶음 [N+1]"]
+    RS1["«server»<br>대여·반납 처리 1번"]
+    RS2["«server»<br>대여·반납 처리 2번"]
+    RS3["«server»<br>대여·반납 처리 N+1번"]
+    RS1 ~~~ RS2 ~~~ RS3
+  end
+  subgraph OTH["② 그 밖의 서버 묶음(각 [N+1])"]
+    QS["«server»<br>조회·관제 서버"]
+    IF["«server»<br>장비 연동 서버"]
+    MS["«server»<br>장비 상태 점검 서버"]
+    PW["«server»<br>후속 작업 처리 서버"]
+    QS ~~~ IF ~~~ MS ~~~ PW
+  end
+  subgraph RDBP["③ 대여·반납 DB 쌍"]
     PD["«server»<br>대여·반납 DB(Primary)"]
     RP["«server»<br>대여·반납 DB(Replica)"]
+    PD -->|"매 건 동기 복제"| RP
+    RP -.->|"상태 점검 1초"| PD
   end
-  EXT --> LB
-  LB -->|"상태 점검·요청 분배"| GW
-  GW -->|"상태 점검·처리 요청 분배"| PS
-  PS -->|"읽기·쓰기"| PD
-  PD -->|"매 건 동기 복제"| RP
-  RP -.->|"Primary 감시"| PD
-  class EXT,LB,GW,PS,PD,RP node
+  subgraph ODB["③ 그 밖의 쌍(각 [Primary·Replica])"]
+    EDB["«server»<br>장비 상태 DB"]
+    QQ["«server»<br>작업 대기열 서버"]
+    EDB ~~~ QQ
+  end
+  LBP -->|"상태 점검 1초·요청 분배"| RSG
+  LBP -->|"상태 점검 1초·요청 분배"| OTH
+  RSG --> RDBP
+  OTH --> ODB
+  class LB1,LB2,RS1,RS2,RS3,QS,IF,MS,PW,PD,RP,EDB,QQ node

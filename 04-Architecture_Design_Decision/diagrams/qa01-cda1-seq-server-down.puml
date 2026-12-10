@@ -4,7 +4,7 @@ hide footbox
 skinparam BoxPadding 10
 participant "인식 리더기" as RD
 box "데이터센터" #fafafa
-  participant ":요청 접수" as GW
+  participant ":load balancer" as GW
   participant ":대여·반납 처리\n(1번)" as P1
   participant ":대여·반납 처리\n(2번)" as P2
   database ":대여·반납 DB\n(Primary)" as DB
