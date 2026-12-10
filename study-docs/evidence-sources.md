@@ -81,3 +81,12 @@
 | V2 | 공공 SLA 표준안: 1등급 시스템 가용률 99.92% 이상(장애 건수·조치 시간 등 22개 지표, 미달 시 위약금). 「내년부터」 의무화 보도, 가용률 기준 일부 조정. 2등급 이하 수치 미확인 | [디지털데일리](https://www.ddaily.co.kr/page/view/2026040314370320208) | 검토 중 |
 | V3 | Google Cloud 신뢰성 가이드: 단일 zone 99.9%(30일 43.2분), 한 리전의 여러 zone 99.99%(4.3분), 여러 리전 99.999%(26초). Compute Engine SLA: 단일 인스턴스 99.9%, 여러 zone 인스턴스 99.99% | [GCP building blocks](https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks), [Compute Engine SLA](https://cloud.google.com/compute/sla) | 검토 중 |
 | V4 | 99.9% = 연 약 8시간 45분, 월 약 43분 중단 허용(계산값) | 계산 | 검토 중 |
+
+## 9. 장비 상태 DB 쓰기 초당 약 5만 번의 부담 (12-10, QA-02 위험 ⑤ 근거, 검토 중)
+
+| No | 근거 | 수치 | 출처 |
+|---|---|---|---|
+| W1 | PostgresBench HA(ClickHouse 측정, 벤더 자료), 16 vCPU, 약 500GB | 단일 노드 약 26,328 TPS, 동기 standby 2대 quorum 약 20,720 TPS(약 79%, p99 13.2→33.5ms). Crunchy Bridge 단일 약 11,113 TPS, RDS 단일 약 4,399 TPS, RDS Multi-AZ(동기 1대) 약 4,461 TPS | https://clickhouse.com/blog/postgresbench-ha.md |
+| W2 | 단일 Primary 쓰기 한계는 저장 장치가 좌우(로컬 NVMe vs 네트워크 저장소) | 정성 | https://clickhouse.com/resources/engineering/scale-postgres-increase-tps-without-sharding |
+| W3 | Percona InnoDB vs MyRocks, sysbench write-only, 64 threads | 16 vCPU/32GB 약 26,225 TPS, 32 vCPU/64GB 약 36,219 TPS (날짜 미확인) | https://www.percona.com/?p=43332 |
+| 해석 | 위 TPS는 트랜잭션 하나에 쓰기 여러 건(pgbench 4건, sysbench write-only 4건 안팎). 응답마다 한 번씩 쓰면 초당 약 5만 트랜잭션 → 일반 단일 인스턴스 측정치(약 4천~3.6만 TPS)를 넘거나 상단. 대여소 단위로 모으면 초당 약 830 트랜잭션 → 여유 | | |
