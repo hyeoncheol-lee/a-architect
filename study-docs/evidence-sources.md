@@ -72,3 +72,12 @@
 | N1 | BGP 기본 타이머만 쓰면 장애 감지 60~90초(hold 90초). BFD를 쓰면 AWS Direct Connect 최소 설정 약 0.9초(3×300ms), Google Cloud Router 기본 BFD 약 5초 | [AWS Direct Connect failover](https://aws.amazon.com/blogs/networking-and-content-delivery/best-practices-to-optimize-failover-times-for-overlay-tunnels-on-aws-direct-connect), [Google Cloud BFD](https://docs.cloud.google.com/network-connectivity/docs/router/concepts/bfd) | 숫자는 본문에 쓰지 않음. 위험 ③ 대응 「연결이 끊긴 것을 1초 안팎에 감지하는 망 구성」 근거 |
 | N2 | 전환 시간 = BFD 타이머 + BGP 상태 전파. 여러 DC 구성에서 공격적 BFD 설정 때 실제 끊김 약 3.5초 사례. Azure ExpressRoute는 BFD를 써도 전체 수렴 최대 1분 | [ipSpace](https://blog.ipspace.net/kb/BGPHighAvailability/30-Controlling-BGP-Convergence/), [Fortinet](https://community.fortinet.com/fortigate-3/technical-tip-unexpected-3-4-second-outage-during-ha-failover-when-using-bgp-with-bfd-in-multi-dc-fortigate-clusters-226106), [Azure ExpressRoute BFD](https://learn.microsoft.com/azure/expressroute/expressroute-bfd) | 7초는 가능하나 보장 안 됨 → 위험 ③ 가능성 「중간」, 시험으로 확인 |
 | N3 | AWS Global Accelerator 상태 검사 간격 10초 또는 30초(기본 30), 연속 실패 횟수 기준 → 7초 안 전환 불가. DNS 전환은 캐시 때문에 더 느림 | [AWS Global Accelerator health check](https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups-health-check-options.html) | 상태 검사형 전역 부하 분산·DNS는 조건 미달 |
+
+## 8. QA-01 가용률 목표와 거점 장애 복구 (12-10, 웹 검색·기사 확인 — 고시 원문 정독 전)
+
+| # | 결과 | 출처 | 본문 반영 |
+|---|---|---|---|
+| V1 | 행안부 「행정기관 및 공공기관 정보 시스템 안정성 고시」 제정안(2026-03-16 행정예고). 등급 A1~A4, 산정 기준을 「국민 생활에 미치는 영향」 중심으로. A1은 재난 시 1시간 이내 복구 목표로 재해복구시스템(DR) 의무 구축, A2 3~12시간, A3 1~5일, A4 3주 이내 복구 목표로 DR 마련. 전 시스템 주기적 백업·원거리 소산, 연 1회 이상 실전환 훈련. DR 구성 방식·시행일·지자체 적용 범위는 기사에 없음 | [뉴시스](https://mobile.newsis.com/view/NISX20260315_0003548604), [보안뉴스](https://www.boannews.com/news/articleView.html?idxno=142641) | 검토 중 |
+| V2 | 공공 SLA 표준안: 1등급 시스템 가용률 99.92% 이상(장애 건수·조치 시간 등 22개 지표, 미달 시 위약금). 「내년부터」 의무화 보도, 가용률 기준 일부 조정. 2등급 이하 수치 미확인 | [디지털데일리](https://www.ddaily.co.kr/page/view/2026040314370320208) | 검토 중 |
+| V3 | Google Cloud 신뢰성 가이드: 단일 zone 99.9%(30일 43.2분), 한 리전의 여러 zone 99.99%(4.3분), 여러 리전 99.999%(26초). Compute Engine SLA: 단일 인스턴스 99.9%, 여러 zone 인스턴스 99.99% | [GCP building blocks](https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks), [Compute Engine SLA](https://cloud.google.com/compute/sla) | 검토 중 |
+| V4 | 99.9% = 연 약 8시간 45분, 월 약 43분 중단 허용(계산값) | 계산 | 검토 중 |
