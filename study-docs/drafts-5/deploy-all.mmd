@@ -8,23 +8,23 @@ flowchart TB
   subgraph P["주 거점"]
     GW["«server»<br>요청 접수 서버 [N]"]
     RS["«server»<br>대여·반납 처리 서버 [N]"]
+    IF["«server»<br>장비 연동 서버 [N]"]
     RDB["«server»<br>대여·반납 기록 저장 서버<br>(원본)"]
     QS["«server»<br>조회·관제 서버 [N]<br>(현황 읽기 사본)"]
     PW["«server»<br>후속 작업 처리 서버 [N]"]
     MS["«server»<br>장비 상태 점검 서버 [N]"]
     JQ["«server»<br>조회 작업 대기열 서버<br>[주·예비]"]
     EDB["«server»<br>장비 상태 저장 서버"]
-    IF["«server»<br>장비 연동 서버 [N]"]
   end
   SB["«node»<br>예비 거점<br>(주 거점과 같은 구성)"]
   PG["«external»<br>결제대행 시스템"]
   PS["«external»<br>푸시 알림 서비스"]
   UA -->|"[*] 자전거 이용 [1]"| GW
   MA -->|"[*] 대여소 관제 [1]"| GW
-  RD -->|"[75만] 태그 인식 보고 [1]"| GW
+  RD -->|"[75만] 태그 인식 보고 [1]"| IF
   GW -->|"대여·반납·예약"| RS
   GW -->|"조회·관제"| QS
-  GW -->|"태그 인식 보고"| IF
+  IF -->|"태그 인식 보고(공통 형식)"| RS
   RS --> RDB
   RDB -.->|"현황 반영"| QS
   EDB -.->|"현황 반영"| QS
@@ -32,7 +32,7 @@ flowchart TB
   MS -->|"꺼냄·완료 표시"| JQ
   MS -->|"바뀐 상태"| EDB
   MS -.->|"사용 중지 판정"| RS
-  RS -->|"잠금 제어"| IF
+  RS -->|"잠금 제어·확정 표시"| IF
   MS -->|"상태 조회"| IF
   PW -->|"촬영·안내 표시"| IF
   IF -->|"[1] 잠금 제어·상태 조회 [75만]"| LK
