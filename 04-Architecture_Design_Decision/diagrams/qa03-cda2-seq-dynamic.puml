@@ -11,7 +11,10 @@ box "«node» 장비 상태 DB [Primary·Replica]" #fafafa
   database ":장비 상태 DB" as DB
 end box
 participant "대여소 장비" as DEV
-S5 -> DB : 주기 시작: 대여소마다 작업 1건을 작업 표에 넣음
+note over S5, DB
+주기 시작 시각에 모든 점검 서버가 이번 주기 번호로 작업 넣기를 시도하고,
+DB는 같은 주기 번호의 작업을 한 번만 받는다(대여소마다 1건)
+end note
 loop 작업 표가 빌 때까지(모든 서버가 각각)
   S6 -> DB : 다음 작업 꺼냄(잠긴 줄은 건너뜀)
   S6 -> DEV : 상태 조회(비동기)
