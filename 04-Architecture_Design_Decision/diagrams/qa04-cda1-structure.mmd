@@ -1,10 +1,10 @@
 flowchart TB
-  subgraph RS["대여·반납 처리 서버"]
+  subgraph RS["대여·반납 처리 서버 [N+1]"]
     RF["«component»<br>대여·반납,<br>원격 잠금 제어"]
     RL["«component»<br>연동 모듈 선택"]
     RM["«component»<br>잠금장치 연동 모듈<br>[모델 수]<br>(C사는 새로 추가)"]
   end
-  subgraph MS["장비 상태 점검 서버 [N]"]
+  subgraph MS["장비 상태 점검 서버 [N+1]"]
     MF["«component»<br>고장 감지<br>(1분 주기 조회)"]
     ML["«component»<br>연동 모듈 선택"]
     MM["«component»<br>잠금장치 연동 모듈<br>[모델 수]<br>(같은 모듈)"]
