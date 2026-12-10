@@ -90,3 +90,11 @@
 | W2 | 단일 Primary 쓰기 한계는 저장 장치가 좌우(로컬 NVMe vs 네트워크 저장소) | 정성 | https://clickhouse.com/resources/engineering/scale-postgres-increase-tps-without-sharding |
 | W3 | Percona InnoDB vs MyRocks, sysbench write-only, 64 threads | 16 vCPU/32GB 약 26,225 TPS, 32 vCPU/64GB 약 36,219 TPS (날짜 미확인) | https://www.percona.com/?p=43332 |
 | 해석 | 위 TPS는 트랜잭션 하나에 쓰기 여러 건(pgbench 4건, sysbench write-only 4건 안팎). 응답마다 한 번씩 쓰면 초당 약 5만 트랜잭션 → 일반 단일 인스턴스 측정치(약 4천~3.6만 TPS)를 넘거나 상단. 대여소 단위로 모으면 초당 약 830 트랜잭션 → 여유 | | |
+
+## 10. 처리 서버 공유 vs 분리의 근거 (12-10, QA-02 비교 축, 검토 중)
+
+| No | 근거 | 내용 | 출처 |
+|---|---|---|---|
+| S1 | Bulkhead pattern (Azure Architecture Center) | 요소를 풀로 나눠 하나가 실패·과부하여도 나머지가 계속 동작. 중요한 소비자와 일반 소비자를 분리하는 용도 | https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead |
+| S2 | Noisy Neighbor antipattern | 공유 시스템에서 한 쪽의 활동이 다른 쪽 사용에 나쁜 영향. 전용 자원으로 완화 | https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor |
+| 판단 | 「서버가 초당 5만 건을 감당 못 한다」는 근거는 약함([N+1] 묶음은 대수로 늘림). 근거가 서는 논리는 「공유하면 반납의 기다리는 시간이 장비 쪽 부하(평소 5만 + 무응답 재시도·대량 재접속 같은 예측 못 한 증가)에 따라 흔들린다 → 분리(bulkhead) vs 공유+몫 제한」 | | |
