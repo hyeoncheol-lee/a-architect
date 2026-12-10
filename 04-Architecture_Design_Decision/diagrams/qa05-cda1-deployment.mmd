@@ -1,0 +1,19 @@
+flowchart LR
+  subgraph EXPO["인터넷에 노출된 서버"]
+    LB["«device»<br>load balancer [사용·대기]<br>(앱 요청 수신)"]
+    RS["«server»<br>대여·반납 처리 서버 [N+1]"]
+    MS["«server»<br>회원 처리 서버 [N+1]<br>(장악된 서버)"]
+  end
+  DB["«server»<br>대여·반납 DB [Primary·Replica]<br>회원 정보는 암호문"]
+  KMS["«server»<br>키 관리 서버 [Primary·Replica]<br>푸는 키·검색용 키"]
+  N1["빼낼 수 있는 것: 회원 정보 암호문, [회원 ID]가 달린 대여·반납 기록"]
+  LB -->|"대여·반납"| RS
+  LB -->|"가입·로그인"| MS
+  RS -->|"읽기·쓰기"| DB
+  MS -->|"암호문 저장·회원 찾기"| DB
+  MS -->|"검색용 값 계산(서버별 상한)"| KMS
+  N1 -.- MS
+  class LB,MS,RS,DB,KMS node
+  class N1 note
+  classDef hit fill:#ffd6d6,stroke:#cc0000
+  class MS hit

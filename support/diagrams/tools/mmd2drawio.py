@@ -108,14 +108,14 @@ def parse_source(src):
         m = re.match(r'class ([\w,]+) (\w+)', s)
         if m:
             for nid in m.group(1).split(','):
-                assign[nid] = m.group(2)
+                assign.setdefault(nid, []).append(m.group(2))  # 한 노드에 class를 여러 번 줄 수 있다(모양 + 색)
             continue
         if s.startswith(('subgraph', 'linkStyle', '%%', 'flowchart', 'graph', 'direction', 'end')):
             continue
         for m in SHAPE_RE.finditer(s):
             shapes.setdefault(m.group(1), BRACKET[m.group(2)])
     gkind = {}
-    for nid, c in assign.items():  # class 이름이 UML 모양이면 모양을 바꾼다
+    for nid, c in ((n, c) for n, cs in assign.items() for c in cs):  # class 이름이 UML 모양이면 모양을 바꾼다
         if c in UML_SHAPES or c in ARCH_SHAPES:
             shapes[nid] = c
         if c in GROUP_KINDS:
@@ -123,8 +123,10 @@ def parse_source(src):
         if c == HUB:
             shapes.setdefault('__hubs__', set()).add(nid)
     styles = {}
-    for nid, c in assign.items():
-        st = {k.strip(): v.strip() for k, v in defs.get(c, {}).items()}
+    for nid, cs in assign.items():
+        st = {}
+        for c in cs:
+            st.update({k.strip(): v.strip() for k, v in defs.get(c, {}).items()})
         out = ''
         if 'fill' in st:
             out += f'fillColor={st["fill"]};'
