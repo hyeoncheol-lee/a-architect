@@ -3,7 +3,7 @@ flowchart TB
   subgraph P["주 거점"]
     GW["«server»<br>요청 접수 서버"]
     PQ["«server»<br>처리 서버 묶음<br>(우선순위 대기열 1~3순위)"]
-    DB["«server»<br>기록 저장<br>(대여·반납 기록·할 일·장비 상태)"]
+    DB["«server»<br>통합 DB<br>(대여·반납 기록·할 일·장비 상태)"]
   end
   SB["«node»<br>예비 거점(그림 4-1)"]
   EXT2["«external»<br>결제대행·푸시 알림"]

@@ -7,7 +7,7 @@ box "주 거점" #fafafa
   participant ":요청 접수" as GW
   queue ":우선순위 대기열" as Q
   participant ":처리 서버" as PS
-  database ":기록 저장" as DB
+  database ":통합 DB" as DB
 end box
 participant "예비 거점" as SB
 participant "거치대 잠금장치" as LK
@@ -23,7 +23,7 @@ LK --> Q : 잠금 완료(1순위)
 Q -> PS : 잠금 완료
 activate PS
 PS -> DB : 반납 기록 + 확정 뒤 할 일을 한 번에 저장
-note right of DB : 장비 상태 쓰기와\n같은 저장소를 함께 쓴다
+note right of DB : 장비 상태 쓰기와\n같은 DB를 함께 쓴다
 PS -> SB : 반납 기록·할 일 동기화(매 건)
 SB --> PS : 저장했음
 PS -> KS : 반납 확정 표시 요청

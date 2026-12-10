@@ -3,7 +3,7 @@ flowchart TB
   CS["«server»<br>지역 수집 서버 [지역 수]<br>(조회·판정, 이웃 지역 대신 맡기)"]
   subgraph P["주 거점"]
     MS["«server»<br>장비 상태 점검 서버"]
-    ST["«server»<br>장비 상태 저장 서버"]
+    ST["«server»<br>장비 상태 DB"]
     RS["«server»<br>대여·반납 처리 서버"]
   end
   DEV -->|"상태 응답(1분 주기)"| CS

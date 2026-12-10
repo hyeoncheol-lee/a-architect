@@ -9,7 +9,7 @@ end box
 box "예비 거점" #fafafa
   participant ":요청 접수" as SG
   participant ":대여·반납 처리\n(장애 감시)" as SS
-  database ":기록 저장(사본)" as SD
+  database ":대여·반납 DB(Replica)" as SD
 end box
 PS -> SD : 동기화 또는 heartbeat(1초 동안 동기화가 없을 때)
 SD -> SS : 수신 알림
@@ -35,7 +35,7 @@ SD --> SS : 대여 기록
 alt 이미 반납됨(멈추기 전에 처리되어 동기화된 건)
   SS --> SG : 기록에 있는 결과(다시 처리하지 않음)
 else 반납되지 않음(처리 전에 멈춘 건)
-  ref over SS, SD : 평소 반납 처리(그림 4-2와 같고, 저장은 예비 거점 기록 저장에)
+  ref over SS, SD : 평소 반납 처리(그림 4-2와 같고, 저장은 예비 거점 대여·반납 DB에)
   SS --> SG : 처리 결과
 end
 SG --> RD : 처리 결과

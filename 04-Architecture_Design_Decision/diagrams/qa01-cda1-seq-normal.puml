@@ -6,10 +6,10 @@ participant "인식 리더기" as RD
 box "주 거점" #fafafa
   participant ":요청 접수" as PG
   participant ":대여·반납 처리" as PS
-  database ":기록 저장(원본)" as PD
+  database ":대여·반납 DB(Primary)" as PD
 end box
 box "예비 거점" #fafafa
-  database ":기록 저장(사본)" as SD
+  database ":대여·반납 DB(Replica)" as SD
 end box
 participant "거치대 잠금장치" as LK
 participant "키오스크" as KS

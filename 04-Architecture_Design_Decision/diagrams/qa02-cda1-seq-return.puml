@@ -6,7 +6,7 @@ participant "인식 리더기" as RD
 box "주 거점" #fafafa
   participant ":요청 접수" as GW
   participant ":대여·반납 처리" as RS
-  database ":대여·반납 기록 저장" as RDB
+  database ":대여·반납 DB" as RDB
   participant ":후속 작업 처리" as PW
 end box
 participant "예비 거점" as SB
@@ -28,7 +28,7 @@ RS -> KS : 반납 확정 표시 요청
 RS --> GW : 처리 결과
 deactivate RS
 GW --> RD : 처리 결과
-note over RS, RDB : 장비 상태 점검과 조회·관제는 다른 서버와 저장소에서 처리되어\n이 경로의 처리 자원을 쓰지 않는다
+note over RS, RDB : 장비 상태 점검과 조회·관제는 다른 서버와 DB에서 처리되어\n이 경로의 처리 자원을 쓰지 않는다
 PW -> RDB : 끝나지 않은 할 일 꺼냄
 activate PW
 PW -> PG : 결제 요청([결제 요청 번호])

@@ -4,7 +4,7 @@ hide footbox
 skinparam BoxPadding 10
 box "주 거점" #fafafa
   participant ":후속 작업 처리" as PW
-  database ":대여·반납 기록 저장" as DB
+  database ":대여·반납 DB" as DB
 end box
 participant "결제대행 시스템" as PG
 participant "푸시 알림 서비스" as PN
