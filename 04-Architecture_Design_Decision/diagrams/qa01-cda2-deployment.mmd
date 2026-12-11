@@ -5,13 +5,13 @@ flowchart TB
   subgraph P["주 데이터센터"]
     PLB["load balancer<br>{2대(Active 1대, Hot spare 1대)}"]
     PSV["대여·반납 처리 서버 묶음<br>{N+1대}"]
-    PDB["대여·반납 DB<br>{2대(Primary 1대, Replica 1대)}"]
+    PDB["DB<br>{2대(Primary 1대, Replica 1대)}"]
     PMON["데이터센터 감시 서버<br>{2대(Active 1대, Hot spare 1대)}"]
   end
   subgraph S["예비 데이터센터"]
     SLB["load balancer<br>{2대(Active 1대, Hot spare 1대)}"]
     SSV["대여·반납 처리 서버 묶음<br>{N+1대(Hot spare)}"]
-    SDB["대여·반납 DB<br>{2대(Primary 1대, Replica 1대)}"]
+    SDB["DB<br>{2대(Primary 1대, Replica 1대)}"]
     SMON["데이터센터 감시 서버<br>{2대(Active 1대, Hot spare 1대)}"]
   end
   subgraph T["제3 위치"]

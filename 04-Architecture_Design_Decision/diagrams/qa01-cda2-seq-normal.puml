@@ -5,11 +5,11 @@ participant ":인식 리더기" as RD
 box ":주 데이터센터"
   participant ":load balancer" as LB
   participant ":대여·반납\n처리 서버" as PS
-  database ":대여·반납 DB" as PD
+  database ":DB" as PD
 end box
 box ":예비 데이터센터"
   participant ":대여·반납\n처리 서버" as SS
-  database ":대여·반납 DB" as SD
+  database ":DB" as SD
 end box
 participant ":거치대 잠금장치" as LK
 participant ":키오스크" as KS
