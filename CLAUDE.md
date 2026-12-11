@@ -101,10 +101,15 @@ Sequence Diagram은 UML 표기(점선 lifeline, ref 프레임)를 지키기 위�
 
 **4·5장 그림 기준** (2·3장 그림은 위 표기 그대로 둔다)
 - 기준 샘플과 표기 정리: `study-docs/figure-samples/`(README의 「확정 기준」).
-  - 5.1 Structure View: Strict판. «layer» 안 component(아이콘), 이름 붙은 port(`p…`/`r…`)와 port multiplicity, ball/socket, layer 사이 점선 의존. 노드마다 **구조도**와 **인터페이스 정의**(«interface» 상자에 `+ 이름(인자: 타입): 반환`, 필요하면 «enumeration») 두 장, 그 아래 Component List 표.
-  - 5.2 Behavior View: 노드 구획 아래 `:컴포넌트` lifeline, 번호 붙은 operation 메시지(`1.1 이름(인자: 타입): 반환`), 반환 점선, 실행 막대, «include»는 `ref` 프레임.
-  - 5.3 Deployment View: 노드 이름이 역할을 나타낸다. 이름 아래 `{대수(역할)}`(예: `{2대(Primary 1대, Replica 1대)}`, `{N+1대}`). 안에 «executionEnvironment»(제품명 대신 종류 이름: Linux, Java 런타임, RDBMS)와 점선 의존. Communication Path에 프로토콜과 끝 multiplicity. 외부 요소는 회색 «external system»/«external device» 상자에 `{75만 개}`.
-- **4장 DD 그림도 5장 기준 그대로** 그린다. Approach마다 그 설계가 가장 잘 보이는 View(Structure·Behavior·Deployment)만, 필요한 만큼 그린다.
+  - **5장에는 양식에 있는 그림과 표만 둔다**(5.1 구조도·Component List, 5.2 UC별 Sequence, 5.3.1 배치도, 5.3.2 표). 여러 절을 합친 동기화 표나 QA 흐름 Sequence는 두지 않는다(4장에 있음). 동기화 규칙은 5.3.2 Description에 노드별 문장으로 쓴다.
+  - 5.1 Structure View: 노드마다 **Simplified판**(ball/socket과 인터페이스 이름)과 **Strict판**(이름 붙은 port `p…: I…`/`r…`, port multiplicity, socket → ball 점선) 두 장, 그 아래 Component List 표. «interface» 정의 그림은 따로 그리지 않고, operation은 Component List의 「Provided Interfaces 설명」 칸에 `이름(인자: 타입): 반환`으로 적는다.
+    - «layer» 이름은 노드가 하는 일에 맞게 양식 예시 이름에서 고른다(presentation, system interaction, business logic, system access, device access, data access, «sidecar» shared data access). layer 사이 의존은 점선.
+    - 바깥 요청을 받는 맨 위 layer에 「… Front Controller」 컴포넌트를 둔다(앱·장비는 외부 시스템이라 UI 컴포넌트는 없음).
+    - 컴포넌트 multiplicity는 component 상자 안에 `{…}`. 노드 경계를 넘는 port에만 통신 방식 stereotype(`«REST»`, `«socket»`, `«SQL»` 등).
+    - 인터페이스 이름은 `I…`. ISP(Client마다 인터페이스), Provider·Client에 기대지 않는 일반 용어. 적용한 패턴 이름(Layer, Front controller, Gateway, Wrapper, Master-slave)을 Component List나 5.3.2에 적는다.
+  - 5.2 Behavior View: 노드마다 큰 머리 칸(`:노드 이름`) 아래 `:컴포넌트` lifeline, Actor는 `:이름`, 번호 붙은 operation 메시지(`1.0`부터, `1.1 이름(인자: 타입): 반환`), 반환 점선(`1.5 :값`), 비동기는 열린 화살촉, 다른 그림에서 이어지는 흐름은 found message, 실행 막대, `alt`/`opt`/`loop`에 조건 `[…]`, «include»는 `ref` 프레임. **DB와 외부 장비는 lifeline으로 두지 않는다**(data access·장비 연동 컴포넌트에서 끝남).
+  - 5.3 Deployment View: 노드 이름이 역할을 나타낸다. 이름 아래 `{대수(역할)}`, 역할은 Primary·Replica, Active·Hot spare·Warm spare·Cold spare 용어(예: `{2대(Active 1대, Hot spare 1대)}`, `{N+1대}`). 노드 안에는 «executionEnvironment»만(제품명 대신 종류 이름: Linux, Java 런타임, RDBMS, **프로토콜과 맞게**: HTTP를 받으면 웹 서버)과 점선 의존. Communication Path 화살표는 **먼저 보내는 쪽(Client) → 받는 쪽(Server)**, 프로토콜과 끝 multiplicity. 상대가 N개면 보낼 상대를 정하는 장치(load balancer 등)를 둔다. 외부 요소는 회색 «external system»/«external device» 상자에 `{75만 개}`.
+- **4장 DD 그림도 5장 기준 그대로** 그린다. Approach마다 그 설계가 가장 잘 보이는 View(Structure·Behavior·Deployment)만, 필요한 만큼 그린다. 다만 4장 Sequence는 아직 컴포넌트가 없으므로 **서버(노드) 단위 lifeline**으로 그리고 DB도 lifeline으로 둔다. 번호·반환 점선·노드 구획·ref·alt 같은 표기 형식은 5장과 같게 한다.
 - 4·5장 그림은 **흑백**(흰 바탕·검은 선, 외부 요소 연회색)으로 그린다. 강조색은 이유가 있을 때만 쓰고 범례에 적는다.
 - 범례 한 줄, 6pt 이상 글자, 40 격자·겹침 점검 0은 그대로 지킨다.
 

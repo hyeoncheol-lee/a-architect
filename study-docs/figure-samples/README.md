@@ -62,7 +62,7 @@
 ## 3. 확정 기준 (2026-12-11 사용자 결정)
 
 - 2·3장 그림(Context, Use Case)은 지금 표기 그대로 둔다. 아래 4번 목록의 1~3은 적용하지 않는다.
-- 5.1 Structure View = `04-structure-interface_Final작성안내-p32.png`. Strict판만 그린다. 노드마다 구조도와 인터페이스 정의(«interface» operation 상자)를 두 장으로 나누고(본문 폭에서 글자 6pt 이상), 그 아래 Component List 표를 둔다.
+- ~~5.1 Structure View = Strict판만 + 인터페이스 정의 그림~~ → **같은 날 저녁 바꿈(양식 docx 5장 작성 방법과 그림 7장 대조, 아래 5절)**.
 - 5.2 Behavior View = `05-behavior-sequence_양식예시.png`.
 - 5.3 Deployment View = `06-deployment-지적사항_Final작성안내-p57.png` + 빨간 지적(노드 이름 = 역할, `{대수(역할)}` 기재). 경로에 프로토콜과 multiplicity, 외부 요소는 회색 «external …» 상자에 `{n개}`. «executionEnvironment»는 제품명 대신 종류 이름(Linux, Java 런타임, RDBMS).
 - 4장 DD 그림도 5장 기준 **그대로** 그린다. Approach마다 필요한 View만 그린다.
@@ -78,3 +78,24 @@
 5. **Deployment 선 글자**: 프로토콜과 multiplicity를 함께 적는다. 4장 그림은 선에 동작 이름(「처리 요청」, 「동기화」)을 쓴다.
 6. **Sequence 메시지 표기**: 5장은 번호와 operation 서명(`1.1 op(인자: 타입): 반환`)을 쓴다. 4장 DD Sequence는 지금 자연어 메시지다.
 7. **4장 DD 그림의 View 선택**: Approach마다 Structure, Behavior, Deployment 가운데 그 설계가 가장 잘 보이는 View를 고른다. 지금은 배치도 + Sequence가 섞여 있다.
+
+## 5. 양식 docx 5장 작성 방법·그림 대조 뒤 바꾼 기준 (2026-12-11 저녁 사용자 결정)
+
+양식 5장의 작성 방법 글과 예시 그림 7장(관리 서버 Simplified·Strict, 제어 서버 Simplified·Strict, UC-01·UC-04 Sequence, 배치도)을 지금 기준과 대조했다. 결정은 `CLAUDE.md` 규칙 3 「4·5장 그림 기준」에 옮겨 적었다.
+
+| # | 양식 | 결정 |
+|---|---|---|
+| G1 | 5장 제목 「제시된 Diagram 및 표 양식만 작성」 | 동기화 통합표·QA 흐름 Sequence는 5장에 두지 않음. 동기화 규칙은 5.3.2 Description에 |
+| G2 | 노드마다 Simplified·Strict | 두 판 모두 그림. «interface» 정의 그림 없음, operation은 Component List 「Provided Interfaces 설명」 칸에 |
+| G3·N4 | Strict port에 communication mechanism stereotype(예시는 노드 밖 port에만 «socket») | 노드 경계를 넘는 port에만 stereotype |
+| G4·N5 | ISP, Provider·Client 독립, 예시 이름 `I…` | 인터페이스 이름 `I…`, Client마다, 일반 용어 |
+| G5·N3 | Component multiplicity(예시 `{Elevator 수}` 상자 안) | 상자 안 `{…}` |
+| G6 | 패턴 이름(Layer, Front controller, Gateway, Wrapper, Master-slave) | Component List나 5.3.2에 이름 적음 |
+| G7 | 노드 instance 역할 Primary, Spare(Hot·Warm·Cold) | `{2대(Active 1대, Hot spare 1대)}` 등. 4장 머리말 문구도 바꿈 |
+| G8·N9 | Comm. Path 방향 Client → Server | 먼저 보내는 쪽 → 받는 쪽 |
+| G9 | EE는 QA·Protocol과 일관(http면 Web server) | 종류 이름 + 프로토콜에 맞춤(HTTP → 웹 서버) |
+| G10·N2 | 예시 presentation에 UI, 제어 서버 맨 위에 Front Controller | 앱·장비는 외부 시스템이므로 맨 위 layer에 「… Front Controller」 |
+| N1 | layer 이름이 노드마다 다름(system interaction, device access, «sidecar» shared data access) | 노드에 맞게 예시 이름에서 고름 |
+| N6 | Sequence에 DB 노드·외부 장비 lifeline 없음(data access·GW 컴포넌트에서 끝) | 5장은 같게. **4장 Sequence는 서버 단위 lifeline, DB도 lifeline**(컴포넌트가 아직 없음), 표기 형식만 5장과 같게 |
+| N7 | 노드 머리 칸, Actor, 번호 1.0~, 반환 `1.5 :값`, 비동기 열린 화살촉, found message, alt/loop 조건 | 그대로 따름 |
+| N8 | 배치도 노드 안에는 EE만 | 그대로 따름 |
