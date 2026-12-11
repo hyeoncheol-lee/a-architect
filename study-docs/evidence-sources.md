@@ -102,3 +102,11 @@
 ## 11. QA-05 개인정보 보호의 법적 근거 (12-10, 확인 전 메모)
 - 본문(1.1 P8, 3.2.6 근거)은 조항 번호 없이 「개인정보 보호법에 따라 안전조치 의무」로만 씀.
 - 확인할 것(법령 원문 대조 전): 개인정보 보호법 제29조(안전조치의무), 개인정보의 안전성 확보조치 기준(개인정보보호위원회 고시)의 암호화 조항, 가명정보 처리(제28조의2 이하). 4.5 Approach 비교(암호화 vs 식별 정보 분리)의 근거로 쓸지 판단.
+
+## 12. 두 데이터센터(리전) 사이 원격 동기 복제 시간 (12-11, 웹 검색 요약 — 원문 표 정독 전)
+| 항목 | 내용 | 출처 | 사용 |
+|---|---|---|---|
+| R1 | Azure Korea Central(서울) ↔ Korea South(부산) 왕복 약 8ms(P50, Microsoft 공개 표를 옮긴 사이트). Korea Central ↔ Japan West 약 19ms | [azurespeed](https://www.azurespeed.com/Azure/RegionToRegionLatency/KoreaCentral), 원본 [Microsoft Learn](https://learn.microsoft.com/en-us/azure/networking/azure-network-latency) | 4.1 CDA-1 평소 처리(약 10ms 안팎), 위험 ① |
+| R2 | 같은 리전 안 가용 영역(AZ) 사이 왕복 2ms 미만 | [Microsoft 한국](https://news.microsoft.com/ko-kr/?p=34352) | 참고(공통 기반 DB 동기 복제 「수 ms」) |
+| R3 | AWS 국내 리전은 서울 하나(AZ 4개). 다른 리전은 일본(국외 이전 문제) | [AWS 블로그](https://aws.amazon.com/blogs/aws/now-open-fourth-availability-zone-in-the-aws-asia-pacific-seoul-region) | 4.1 「국내의 서로 다른 두 리전」 조건 |
+| R4 | 광섬유 지연 약 5µs/km(편도) → 100km당 왕복 약 1ms. 서울-부산 약 400km → 약 4ms + 장비 지연 | 계산 | R1 검산 |
