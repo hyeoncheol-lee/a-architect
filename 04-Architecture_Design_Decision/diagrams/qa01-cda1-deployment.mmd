@@ -21,7 +21,7 @@ flowchart TB
   RD -->|"[*] HTTPS [1]"| PLB
   PLB -->|"[1] HTTPS [*]"| PSV
   SLB -->|"[1] HTTPS [*]"| SSV
-  SLB -->|"[1] HTTPS(평소 넘김) [*]"| PSV
+  SLB ~~~ PSV
   PSV -->|"[*] TCP/IP [1]"| PDB
   SSV -->|"[*] TCP/IP [1]"| SDB
   PDB -->|"[1] TCP/IP(매 건 동기 복제) [1]"| SDB

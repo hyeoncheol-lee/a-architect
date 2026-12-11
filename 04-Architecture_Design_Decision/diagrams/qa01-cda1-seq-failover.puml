@@ -20,38 +20,32 @@ loop 1초마다
 end
 PM -> PM : 주 데이터센터의 서버가 모두 멈춘다
 destroy PM
-note over RD, LB : 주 데이터센터의 경로 알림이 끊겨, 망이 대표 주소를\n예비 데이터센터로 잇는다(시스템이 지시하지 않음)
-group 판단 전에 예비 데이터센터에 온 요청
-  RD -> LB : 2.0 반납 보고(태그 ID, 거치대 ID)
-  activate LB
-  LB -> LB : 2.1 주 데이터센터로\n넘기지 못함
-  LB --> RD : 2.2 :처리하지 못함
-  deactivate LB
-end
+note over RD, AR : 주 데이터센터의 경로 알림이 끊긴다. 경로가 이어지기 전의 요청은\n시간 초과로 끝나고, 인식 리더기는 같은 반납 보고를 다시 보낸다
 ... 10초 동안 heartbeat를 받지 못함 ...
-SM -> AR : 3.0 주 데이터센터 상태 확인()
+SM -> AR : 2.0 주 데이터센터 상태 확인()
 activate SM
-AR --> SM : 3.1 :heartbeat 없음, 복제 풀림 기록 여부
+AR --> SM : 2.1 :heartbeat 없음, 복제 풀림 기록 여부
 alt 복제 풀림 기록 없음
-  SM -> SD : 3.2 Primary로 전환()
-  SM -> LB : 3.3 예비 쪽 처리 서버로 분배()
+  SM -> SD : 2.2 Primary로 전환()
+  SM -> LB : 2.3 경로 알림 시작()
   deactivate SM
-  RD -> LB : 4.0 반납 보고 다시 보냄(태그 ID, 거치대 ID)
+  note over RD, LB : 망이 대표 주소를 예비 데이터센터로 잇는다(90초 이내)
+  RD -> LB : 3.0 반납 보고 다시 보냄(태그 ID, 거치대 ID)
   activate LB
-  LB -> SV : 4.1 반납 처리 요청(태그 ID, 거치대 ID)
+  LB -> SV : 3.1 반납 처리 요청(태그 ID, 거치대 ID)
   activate SV
-  SV -> SD : 4.2 대여 기록 조회(자전거 ID)
-  SD --> SV : 4.3 :대여 기록
+  SV -> SD : 3.2 대여 기록 조회(자전거 ID)
+  SD --> SV : 3.3 :대여 기록
   alt 이미 반납됨(멈추기 전에 처리된 건)
-    SV --> LB : 4.4 :기록에 있는 결과(다시 처리하지 않음)
+    SV --> LB : 3.4 :기록에 있는 결과(다시 처리하지 않음)
   else 반납되지 않음(처리 전에 멈춘 건)
     ref over SV, SD : 평소 반납 처리(그림 4-3)
-    SV --> LB : 4.5 :처리 결과
+    SV --> LB : 3.5 :처리 결과
   end
   deactivate SV
-  LB --> RD : 4.6 :처리 결과
+  LB --> RD : 3.6 :처리 결과
   deactivate LB
 else 복제 풀림 기록 있음(장애 탐지 표의 ⑤)
-  SM -> SM : 3.4 넘겨받지 않고\n운영자에게 알림
+  SM -> SM : 2.4 넘겨받지 않고\n운영자에게 알림
 end
 @enduml
