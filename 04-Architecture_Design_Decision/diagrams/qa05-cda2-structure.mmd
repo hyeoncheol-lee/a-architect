@@ -1,17 +1,17 @@
 flowchart TB
-  subgraph RS["대여·반납 처리 서버 [N+1]"]
+  subgraph RS["대여·반납 처리 서버"]
     RF["«component»<br>대여·반납,<br>원격 잠금 제어"]
   end
-  subgraph MS["장비 상태 점검 서버 [N+1]"]
+  subgraph MS["장비 상태 점검 서버 [N]"]
     MF["«component»<br>고장 감지<br>(1분 주기 조회)"]
   end
-  subgraph GS["장비 연동 서버 [N+1]"]
+  subgraph GS["장비 연동 서버"]
     SEL["«component»<br>변환 모듈 선택"]
     GM["«component»<br>잠금장치 변환 모듈<br>[모델 수]<br>(C사는 새로 추가)"]
   end
   DV["«external»<br>A사·B사·C사 잠금장치"]
-  RF -->|"I잠금장치"| GS
-  MF -->|"I잠금장치"| GS
+  RF -->|"I잠금장치"| SEL
+  MF -->|"I잠금장치"| SEL
   SEL --> GM
   GM -->|"모델별 API"| DV
   class RS,MS,GS node

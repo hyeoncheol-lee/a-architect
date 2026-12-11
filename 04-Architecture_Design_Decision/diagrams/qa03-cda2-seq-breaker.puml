@@ -1,13 +1,11 @@
-@startuml qa02-cda2-seq-breaker
+@startuml qa03-cda2-seq-breaker
 !include style.puml
 hide footbox
 skinparam BoxPadding 10
-box "«node» 후속 작업 처리 서버 [N+1]" #fafafa
+box "주 거점" #fafafa
   participant ":후속 작업 처리" as PW
   participant ":결제대행 상태 관리" as CB
-end box
-box "«node» 대여·반납 DB [Primary·Replica]" #fafafa
-  database ":대여·반납 DB" as DB
+  database ":대여·반납 기록 저장" as DB
 end box
 participant "결제대행 시스템" as PG
 participant "푸시 알림 서비스" as PN

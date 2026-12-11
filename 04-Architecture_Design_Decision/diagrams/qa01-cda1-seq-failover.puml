@@ -1,0 +1,45 @@
+@startuml qa01-cda1-seq-failover
+!include style.puml
+hide footbox
+skinparam BoxPadding 10
+participant "인식 리더기" as RD
+box "주 거점" #fafafa
+  participant ":대여·반납 처리" as PS
+end box
+box "예비 거점" #fafafa
+  participant ":요청 접수" as SG
+  participant ":대여·반납 처리\n(장애 감시)" as SS
+  database ":기록 저장(사본)" as SD
+end box
+PS -> SD : 동기화 또는 heartbeat(1초 동안 동기화가 없을 때)
+SD -> SS : 수신 알림
+SD --> PS : 저장했음 또는 heartbeat 응답
+|||
+PS -> PS : 주 거점의 서버가 모두 멈춘다
+destroy PS
+note over RD, SG : 주 거점의 경로 알림이 끊겨, 망이 대표 주소를\n예비 거점으로 잇는다(시스템이 지시하지 않음)
+group 판단 전에 예비 거점에 온 요청
+  RD -> SG : 반납 보고
+  SG -> SG : 주 거점으로 넘기지 못함(연결 실패)
+  SG --> RD : 처리하지 못함(처리된 기록 없음)
+end
+... 3초 동안 아무 메시지도 받지 못함 ...
+SS -> SS : 주 거점이 멈춘 것으로 판단
+activate SS
+SS -> SG : 직접 처리로 전환(주 거점으로 넘기지 않음)
+RD -> SG : 반납 보고 다시 보냄(결과를 받지 못한 건)
+activate SG
+SG -> SS : 반납 처리 요청
+SS -> SD : 그 자전거의 대여 기록 조회
+SD --> SS : 대여 기록
+alt 이미 반납됨(멈추기 전에 처리되어 동기화된 건)
+  SS --> SG : 기록에 있는 결과(다시 처리하지 않음)
+else 반납되지 않음(처리 전에 멈춘 건)
+  ref over SS, SD : 평소 반납 처리(그림 4-2와 같고, 저장은 예비 거점 기록 저장에)
+  SS --> SG : 처리 결과
+end
+SG --> RD : 처리 결과
+deactivate SG
+deactivate SS
+note over RD, SD : 거점 사이 연결만 끊긴 경우도 같은 흐름이다. 주 거점도 3초 동안 예비 거점의 응답을 받지 못하면\n스스로 경로 알림을 거두므로, 요청은 예비 거점으로 온다
+@enduml
