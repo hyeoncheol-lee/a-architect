@@ -1,46 +1,49 @@
 @startuml qa03-cda2-seq-breaker
 !include style.puml
 hide footbox
-skinparam BoxPadding 10
-box "주 거점" #fafafa
-  participant ":후속 작업 처리" as PW
-  participant ":결제대행 상태 관리" as CB
-  database ":대여·반납 기록 저장" as DB
-end box
-participant "결제대행 시스템" as PG
-participant "푸시 알림 서비스" as PN
-group 정상
-  PW -> CB : 결제 요청 가능?
-  CB --> PW : 정상
-  PW -> PG : 결제 요청([결제 요청 번호])
-  ... 응답 없음(대기 한도) ...
-  PW -> PG : 같은 번호로 결과 확인
-  ... 응답 없음(대기 한도) ...
-  PW -> DB : "결제 확인 필요"(보낸 적 있음)
-  PW -> CB : 무응답 기록
-  CB -> CB : 연속 무응답이 설정값을 넘으면 「중단」
+participant ":처리 서버 묶음" as PS
+database ":DB" as DB
+participant ":결제대행 시스템" as PG
+participant ":푸시 알림 서비스" as PN
+[-> PS : 1.0 요금 결제(결제 건, 금액)
+activate PS
+PS -> DB : 1.1 결제 요청 번호 쓰기·결제대행 상태 읽기(결제 건, 결제 요청 번호)
+DB --> PS : 1.2 :결제대행 상태
+alt 정상
+  PS -> PG : 1.3 결제 요청(결제 요청 번호, 금액)
+  ... 응답 없음(응답 대기 한도) ...
+  PS -> PG : 1.4 결과 확인(결제 요청 번호)
+  ... 응답 없음(응답 대기 한도) ...
+  PS -> DB : 1.5 "결제 확인 필요(보낸 적 있음)"·무응답 쓰기(결제 요청 번호)
+  note right of DB : 연속 무응답이 설정값을 넘으면\n결제대행 상태를 「중단」으로 바꾼다
+  DB --> PS : 1.6 :저장 완료
+else 중단
+  PS -> DB : 1.7 "결제 확인 필요(보낸 적 없음)" 쓰기(결제 요청 번호)
+  DB --> PS : 1.8 :저장 완료
 end
-group 중단
-  PW -> CB : 결제 요청 가능?
-  CB --> PW : 중단
-  PW -> DB : "결제 확인 필요"(보낸 적 없음)
-  PW -> PN : "결제 확인 중" 알림
-  loop 시험 간격마다
-    CB -> PG : 남은 건 하나를 같은 번호로 확인
+PS ->> PN : 1.9 "결제 확인 중" 알림(이용자)
+deactivate PS
+loop 「중단」 동안 시험 간격마다
+  PS -> PG : 2.0 결과 확인(남은 건 하나의 결제 요청 번호)
+  note right of PG : 응답 없음
+end
+note over PS, PG : 결제대행 시스템이 복구되어 확인에 응답한다
+PG --> PS : 2.1 :처리 결과
+activate PS
+PS -> DB : 2.2 결제대행 상태 쓰기(「시험」)
+DB --> PS : 2.3 :저장 완료
+loop 남은 "결제 확인 필요" 건(정한 속도까지만)
+  alt 보낸 적 있음
+    PS -> PG : 3.0 결과 확인(결제 요청 번호)
+    note right of PG : 처리 내역이 없으면\n같은 번호로 다시 요청한다
+  else 보낸 적 없음
+    PS -> PG : 3.1 결제 요청(결제 요청 번호, 금액)
   end
+  PG --> PS : 3.2 :승인 또는 거절
+  PS -> DB : 3.3 결제 결과 쓰기("결제 완료" 또는 [미결제 요금])
+  DB --> PS : 3.4 :저장 완료
 end
-note over CB, PG : 결제대행 시스템이 복구되어 확인에 응답한다
-CB -> CB : 「시험」
-group 시험(쌓인 건을 속도를 제한해 처리)
-  loop 남은 "결제 확인 필요" 건
-    alt 보낸 적 있음
-      PW -> PG : 같은 번호로 결과 확인(처리 내역이 없으면 같은 번호로 다시 요청)
-    else 보낸 적 없음
-      PW -> PG : 같은 번호로 결제 요청
-    end
-    PG --> PW : 승인 또는 거절
-    PW -> DB : "결제 완료" 또는 [미결제 요금]
-  end
-  CB -> CB : 응답이 이어지면 「정상」
-end
+PS -> DB : 3.5 결제대행 상태 쓰기(응답이 이어지면 「정상」)
+DB --> PS : 3.6 :저장 완료
+deactivate PS
 @enduml
