@@ -1,37 +1,37 @@
 @startuml qa01-cda1-seq-normal
 !include style.puml
 hide footbox
-skinparam BoxPadding 10
-participant "인식 리더기" as RD
-box "주 거점" #fafafa
-  participant ":요청 접수" as PG
-  participant ":대여·반납 처리" as PS
-  database ":기록 저장(원본)" as PD
+participant ":인식 리더기" as RD
+box ":주 데이터센터"
+  participant ":load balancer" as LB
+  participant ":대여·반납 처리 서버" as SV
+  database ":대여·반납 DB\n(Primary)" as PD
+  database ":대여·반납 DB\n(Replica)" as RP
 end box
-box "예비 거점" #fafafa
-  database ":기록 저장(사본)" as SD
+box ":예비 데이터센터"
+  database ":대여·반납 DB" as SD
 end box
-participant "거치대 잠금장치" as LK
-participant "키오스크" as KS
-RD -> PG : 반납 보고(태그 ID, 거치대 ID)
-activate PG
-PG -> PS : 반납 처리 요청
-activate PS
-PS -> LK : 잠금 요청
-LK --> PS : 잠금 완료
-PS -> PD : 반납 기록 저장
+participant ":거치대 잠금장치" as LK
+participant ":키오스크" as KS
+RD -> LB : 1.0 반납 보고(태그 ID, 거치대 ID)
+activate LB
+LB -> SV : 1.1 반납 처리 요청(태그 ID, 거치대 ID)
+activate SV
+SV -> LK : 1.2 잠금 요청(거치대 ID)
+LK --> SV : 1.3 :잠금 완료
+SV -> PD : 1.4 반납 기록 쓰기(반납 기록)
 activate PD
-PD --> PS : 저장 완료
+PD -> RP : 1.5 동기 복제(반납 기록)
+RP --> PD : 1.6 :저장 완료
+PD -> SD : 1.7 원격 동기 복제(반납 기록)
+SD --> PD : 1.8 :저장 완료
+PD --> SV : 1.9 :저장 완료
 deactivate PD
-PS -> SD : 반납 기록 동기화(매 건)
-activate SD
-SD --> PS : 저장했음
-deactivate SD
-note over PS, SD : 예비 거점이 「저장했음」을 답한 뒤에만\n반납을 확정해 알린다(결과를 알린 건은 두 거점에 모두 있음)
-PS -> KS : 반납 확정 표시 요청
-PS --> PG : 처리 결과
-deactivate PS
-PG --> RD : 처리 결과
-deactivate PG
-note over PS : 요금 계산·결제 요청·앱 알림은\n반납 확정 뒤에 처리한다
+note over PD, SD : 같은 데이터센터의 Replica와 예비 데이터센터 DB에\n모두 저장된 뒤에만 저장 완료를 답한다(왕복 약 8ms)
+SV ->> KS : 1.10 반납 확정 표시 요청(거치대 ID)
+SV --> LB : 1.11 :처리 결과
+deactivate SV
+LB --> RD : 1.12 :처리 결과
+deactivate LB
+note over SV : 요금 계산·결제 요청·앱 알림은\n반납 확정 뒤에 처리한다
 @enduml

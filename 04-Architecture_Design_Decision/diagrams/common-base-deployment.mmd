@@ -1,0 +1,24 @@
+%% style: mono
+flowchart TB
+  APP["«external system»<br>이용자 앱·관리자 앱<br>{*}"]
+  RD["«external device»<br>인식 리더기<br>{75만 개}"]
+  LB["load balancer<br>{2대(Active 1대, Hot spare 1대)}"]
+  subgraph SV["처리 서버 묶음<br>{N+1대}"]
+    WAS["«executionEnvironment»<br>웹 애플리케이션 서버"]
+    LX1["«executionEnvironment»<br>Linux"]
+  end
+  subgraph DB["DB<br>{2대(Primary 1대, Replica 1대)}"]
+    RDB["«executionEnvironment»<br>RDBMS"]
+    LX2["«executionEnvironment»<br>Linux"]
+  end
+  DEV["«external device»<br>거치대 잠금장치·카메라·키오스크<br>{각 75만 개}"]
+  APP -->|"[*] HTTPS [1]"| LB
+  RD -->|"[*] HTTPS [1]"| LB
+  LB -->|"[1] HTTPS [*]"| SV
+  SV -->|"[*] TCP/IP [1]"| DB
+  SV -->|"[*] TCP/IP [*]"| DEV
+  WAS -.-> LX1
+  RDB -.-> LX2
+  class LB,SV,DB node
+  class WAS,LX1,RDB,LX2 exenv
+  class APP,RD,DEV ext
