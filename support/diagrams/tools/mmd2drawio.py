@@ -46,8 +46,14 @@
          바깥 장비와 잇는 «socket» 포트에 쓴다. 예: `p_out --- S1`, `class S1 socket`
        - layer subgraph 사이 선(`L1 -.-> L2`)은 오른쪽 끝에서 40 안쪽에 곧게 그린다(포트 선과 겹치지 않게).
          나란히 놓인 layer(같은 줄)도 둘 수 있다
+       - 흑백 그림의 선 길(route_mono): 마주 보는 변으로 잇는 대각선 관계의 선은 선마다 다른 통로(40 격자)에서
+         꺾는다. 같은 틈을 지나는 여러 선이 한 줄기로 모이지 않고, 한 줄 위에서 80보다 가까이 이어지지 않으며,
+         다른 도형을 지나지 않는다. 선 이름은 그 선만의 구간(가로 구간 우선)에 두어 다른 선·글자·도형과 겹치지 않게
+         한다. 틈이 좁아 그럴 수 없으면 그 틈을 40씩 넓혀 다시 만든다(나아지지 않으면 멈춘다)
 """
+import copy
 import html
+import itertools
 import json
 import os
 import re
@@ -640,7 +646,292 @@ MULT_RE = re.compile(r'^(?:\[([^\]]*)\])?\s*(.*?)\s*(?:\[([^\]]*)\])?$')
 
 # ---------- draw.io XML ----------
 
+# ---------- 흑백 그림의 선 길: 통로를 선마다 따로 준다 ----------
+# 마주 보는 변(오른쪽→왼쪽, 아래→위)으로 잇는 대각선 관계의 선은 Z 모양(꺾임 두 번)으로 그린다.
+# 같은 틈을 지나는 선들이 한 줄기로 모이지 않도록 선마다 다른 통로(40 격자, 40 간격)를 고르고,
+# 선 이름은 그 선만의 구간(가로 구간 우선)에 둔다. 비용(작을수록 좋다):
+#   선끼리 같은 길을 겹쳐 지남 1e6 > 글자가 선·글자·도형과 겹침 1e5 > 선 교차 1e3 > 가운데에서 떨어진 정도
+# 1e5 이상이 남으면 그 틈을 40 넓혀 다시 만든다(build).
+R_OVERLAP, R_LABEL, R_CROSS = 10 ** 6, 10 ** 5, 10 ** 3
+LAB_H = 16  # 선 이름 글자 상자 높이
+MULT_OFF = {'top': (-12, -14), 'bottom': (-12, 14), 'left': (-14, -12), 'right': (14, -12)}  # 흑백 multiplicity 자리
+
+
+def _lbox(cx, cy, t):
+    w = text_w(t) + 4
+    return (cx - w / 2, cy - LAB_H / 2, cx + w / 2, cy + LAB_H / 2)
+
+
+def _hit(p, q):
+    """두 상자(x0, y0, x1, y1)가 겹치는가(맞닿음은 뺀다)."""
+    return p[0] < q[2] - 0.5 and q[0] < p[2] - 0.5 and p[1] < q[3] - 0.5 and q[1] < p[3] - 0.5
+
+
+def _seg_box(s, q, m=0):
+    """선 구간 s가 상자 q(바깥으로 m 넓힌)의 안쪽을 지나가는가."""
+    (x0, y0), (x1, y1) = s
+    return (min(x0, x1) < q[2] + m and max(x0, x1) > q[0] - m and
+            min(y0, y1) < q[3] + m and max(y0, y1) > q[1] - m)
+
+
+def _seg_pair(s, t):
+    """두 선 구간: (같은 길을 겹쳐 지나는가, 교차하는가)."""
+    (ax0, ay0), (ax1, ay1) = s
+    (bx0, by0), (bx1, by1) = t
+    sh, sv = abs(ay0 - ay1) < 0.5, abs(ax0 - ax1) < 0.5
+    th, tv = abs(by0 - by1) < 0.5, abs(bx0 - bx1) < 0.5
+    if (sh and sv) or (th and tv):
+        return False, False
+    if sh and th:  # 한 줄 위에서 2G보다 가까이 이어지면 한 줄기로 읽힌다
+        return abs(ay0 - by0) < 16 and min(max(ax0, ax1), max(bx0, bx1)) - max(min(ax0, ax1), min(bx0, bx1)) > -2 * G, False
+    if sv and tv:
+        return abs(ax0 - bx0) < 16 and min(max(ay0, ay1), max(by0, by1)) - max(min(ay0, ay1), min(by0, by1)) > -2 * G, False
+    if sh and tv:
+        return False, (min(ax0, ax1) + 0.5 < bx0 < max(ax0, ax1) - 0.5 and min(by0, by1) + 0.5 < ay0 < max(by0, by1) - 0.5)
+    if sv and th:
+        return False, (min(bx0, bx1) + 0.5 < ax0 < max(bx0, bx1) - 0.5 and min(ay0, ay1) + 0.5 < by0 < max(ay0, ay1) - 0.5)
+    return False, False
+
+
+def _along(path, d):
+    """꺾인 선 위에서 시작점부터 길이 d인 점."""
+    for p, q in zip(path, path[1:]):
+        L = abs(q[0] - p[0]) + abs(q[1] - p[1])
+        if d <= L or q is path[-1]:
+            t = d / L if L else 0
+            return p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
+        d -= L
+    return path[-1]
+
+
+def route_mono(edges, frac, layer_y, items, geo, gkind, absxy, point):
+    """반환: {선 번호: (꺾임점 [(x, y), (x, y)], 글자 위치 x(-1~1) 또는 None)}, 남은 비용, 넓힐 틈(축, 좌표) 또는 None."""
+    def anc(k):
+        out = {k}
+        while k != '1':
+            k = items[k]['parent']
+            out.add(k)
+        return out
+
+    def bx(k):
+        x, y = absxy(k)
+        return x, y, x + geo[k][2], y + geo[k][3]
+
+    def endpoint(i, k, sd, d):
+        fx, fy = point(sd, frac[(i, d)])
+        fy = layer_y.get((i, d), fy)
+        X = bx(k)
+        return X[0] + fx * geo[k][2], X[1] + fy * geo[k][3]
+
+    solid = [k for k in geo if items[k]['kind'] == 'node' or
+             (items[k]['kind'] == 'group' and gkind.get(k[2:]) in ('node', 'exenv', 'component'))]
+    leaf = [bx(k) for k in geo if items[k]['kind'] == 'node']
+    fixed_lab, fixed_seg, info = [], [], {}
+    for i, (e, a, b, sa, sb) in enumerate(edges):
+        lab = e['label'] or ''
+        name, ma, mb = lab, '', ''
+        mm = MULT_RE.match(lab)
+        if mm and (mm.group(1) is not None or mm.group(3) is not None):
+            ma, name, mb = mm.group(1) or '', mm.group(2), mm.group(3) or ''
+        P0, P1 = endpoint(i, a, sa, 'out'), endpoint(i, b, sb, 'in')
+        for txt, P, sd in ((ma, P0, sa), (mb, P1, sb)):
+            if txt:
+                ox, oy = MULT_OFF[sd]
+                ox -= 2 * len(txt) if sd in ('top', 'bottom') else 0
+                fixed_lab.append((i, _lbox(P[0] + ox, P[1] + oy, txt)))
+        shp = {items[a].get('shape'), items[b].get('shape')}
+        ax = 0 if {sa, sb} == {'left', 'right'} else (1 if {sa, sb} == {'top', 'bottom'} else None)
+        sg = 1 if sa in ('right', 'bottom') else -1
+        ok = (ax is not None and items[a]['kind'] == 'node' and items[b]['kind'] == 'node' and
+              shp not in ({'port', 'socket'}, {'port', 'iface'}) and not shp <= set(UML_SHAPES) and
+              (P1[ax] - P0[ax]) * sg >= 2 * G)
+        straight = abs(P0[0] - P1[0]) < 0.5 or abs(P0[1] - P1[1]) < 0.5
+        if not ok or straight:
+            if straight:  # 곧은 선: 다른 선이 피해야 할 구간과 글자
+                fixed_seg.append((i, (P0, P1)))
+                if name:
+                    fixed_lab.append((i, _lbox((P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2, name)))
+            continue
+        info[i] = (a, b, P0, P1, ax, sg, name)
+
+    cands = {}
+    for i, (a, b, P0, P1, ax, sg, name) in info.items():
+        ov = 1 - ax
+        u0, u1, v0, v1 = P0[ax], P1[ax], P0[ov], P1[ov]
+        skip = anc(a) | anc(b)
+        obst = [bx(k) for k in solid if k not in skip]
+        lo, hi = sorted((u0 + sg * G, u1 - sg * G))
+        tw = text_w(name)
+        out = []
+        for c in range(up40(lo), int(hi) + 1, G):
+            def P(u, v):
+                return (u, v) if ax == 0 else (v, u)
+            path = [P0, P(c, v0), P(c, v1), P1]
+            segs = list(zip(path, path[1:]))
+            if (any(_seg_box(segs[1], o, 10) for o in obst) or
+                    any(_seg_box(s, o) for s in (segs[0], segs[2]) for o in obst)):
+                continue  # 다른 도형을 지나간다
+            s1, s2, s3 = abs(c - u0), abs(v1 - v0), abs(u1 - c)
+            total = s1 + s2 + s3
+            opts = []  # (시작점부터 글자 가운데까지 길이, 벌점)
+            if name and ax == 0:  # 끝 구간이 가로: 나가는 구간 → 들어가는 구간 → 통로(세로) 순
+                room = 24 + tw + 8
+                if s1 >= room:
+                    opts.append((24 + tw / 2 + 2, 0))
+                if s3 >= room:
+                    opts.append((total - 24 - tw / 2 - 2, 1))
+                opts.append((s1 + s2 / 2, 5))
+            elif name:  # 통로가 가로: 통로 → 끝 구간(세로) 순
+                if s2 >= tw + 16:
+                    opts.append((s1 + s2 / 2, 0))
+                if s1 >= 24 + LAB_H + 8:
+                    opts.append((24 + LAB_H / 2 + 2, 1))
+                if s3 >= 24 + LAB_H + 8:
+                    opts.append((total - 24 - LAB_H / 2 - 2, 1))
+                if not opts:
+                    opts.append((s1 + s2 / 2, 5))
+            else:
+                opts.append((None, 0))
+            base = abs(c - (u0 + u1) / 2) / G
+            fcost = 0
+            for j, sf in fixed_seg:
+                for s in segs:
+                    o_, c_ = _seg_pair(s, sf)
+                    fcost += R_OVERLAP * o_ + R_CROSS * c_
+            for j, q in fixed_lab:
+                if j != i and any(_seg_box(s, q, -1) for s in segs):
+                    fcost += R_LABEL
+            xs = [p[0] for p in path]
+            ys = [p[1] for p in path]
+            for d, pen in opts:
+                lb = None
+                cost = base + pen + fcost
+                if d is not None:
+                    lb = _lbox(*_along(path, d), name)
+                    if any(_hit(lb, o) for o in leaf):
+                        cost += R_LABEL
+                    if any(_hit(lb, q) for _, q in fixed_lab):
+                        cost += R_LABEL
+                    if any(j != i and _seg_box(sf, lb, -1) for j, sf in fixed_seg):
+                        cost += R_LABEL
+                bb = (min(xs + ([lb[0]] if lb else [])) - G, min(ys + ([lb[1]] if lb else [])) - G,
+                      max(xs + ([lb[2]] if lb else [])) + G, max(ys + ([lb[3]] if lb else [])) + G)
+                rel = None if d is None else (round(2 * d / total - 1, 3) or None)  # 0(가운데)은 쓰지 않는다
+                out.append((cost, c, path, segs, lb, rel, bb))
+        out.sort(key=lambda t: (t[0], t[1]))
+        if out:
+            cands[i] = out
+
+    pc = {}
+
+    def pair(ci, cj):
+        key_ = (id(ci), id(cj))
+        if key_ in pc:
+            return pc[key_]
+        cost = 0
+        if _hit(ci[6], cj[6]):
+            for s in ci[3]:
+                for t in cj[3]:
+                    o_, c_ = _seg_pair(s, t)
+                    cost += R_OVERLAP * o_ + R_CROSS * c_
+            if ci[4] and any(_seg_box(t, ci[4], -1) for t in cj[3]):
+                cost += R_LABEL
+            if cj[4] and any(_seg_box(s, cj[4], -1) for s in ci[3]):
+                cost += R_LABEL
+            if ci[4] and cj[4] and _hit(ci[4], cj[4]):
+                cost += R_LABEL
+        pc[key_] = cost
+        return cost
+
+    # 서로 닿을 수 있는 선끼리 묶어(후보 길 전체를 감싼 상자가 겹치면) 묶음마다 가장 싼 조합을 찾는다
+    ids = sorted(cands)
+    env = {i: (min(c[6][0] for c in cands[i]), min(c[6][1] for c in cands[i]),
+               max(c[6][2] for c in cands[i]), max(c[6][3] for c in cands[i])) for i in ids}
+    root = {i: i for i in ids}
+
+    def find(i):
+        while root[i] != i:
+            i = root[i]
+        return i
+    for p_, q_ in itertools.combinations(ids, 2):
+        if _hit(env[p_], env[q_]):
+            root[find(p_)] = find(q_)
+    comps = {}
+    for i in ids:
+        comps.setdefault(find(i), []).append(i)
+
+    routes, total, widen = {}, 0, None
+    for comp in comps.values():
+        order = sorted(comp, key=lambda i: (min(info[i][2][1 - info[i][4]], info[i][3][1 - info[i][4]]), i))
+        best = [float('inf'), None]
+        count = [0]
+
+        def rec(k, acc, chosen):
+            if k == len(order):
+                best[0], best[1] = acc, dict(chosen)
+                return
+            count[0] += 1
+            if count[0] > 50000 and best[1] is not None:
+                return
+            i = order[k]
+            opts = sorted(((ci[0] + sum(pair(ci, chosen[j]) for j in chosen), n, ci)
+                           for n, ci in enumerate(cands[i])), key=lambda t: (t[0], t[1]))
+            for add, _, ci in opts:
+                if acc + add >= best[0]:
+                    break
+                chosen[i] = ci
+                rec(k + 1, acc + add, chosen)
+                del chosen[i]
+        rec(0, 0, {})
+        # 찾기를 중간에 멈췄을 수 있으니, 한 선씩 바꿔 더 싼 조합이 있으면 바꾼다(나아지지 않을 때까지)
+        cur = best[1]
+        for _ in range(20):
+            moved = False
+            for i in order:
+                def cost_i(ci):
+                    return ci[0] + sum(pair(ci, cur[j]) for j in cur if j != i)
+                now = cost_i(cur[i])
+                alt = min(cands[i], key=cost_i)
+                if cost_i(alt) < now - 1e-9:
+                    cur[i] = alt
+                    moved = True
+            if not moved:
+                break
+        best[0] = sum(cur[i][0] for i in cur) + sum(pair(cur[p_], cur[q_]) for p_, q_ in itertools.combinations(order, 2))
+        total += best[0]
+        for i, ci in best[1].items():
+            routes[i] = ([ci[2][1], ci[2][2]], ci[5])
+        if best[0] >= R_LABEL and widen is None:
+            # 넓힐 틈: 이 묶음의 선들이 가장 많이 지나는 통로 축의 격자 좌표 가운데 최상위 도형에 걸리지 않는 곳
+            axc = max((0, 1), key=lambda x_: sum(info[i][4] == x_ for i in comp))
+            spans = [sorted((info[i][2][axc], info[i][3][axc])) for i in comp if info[i][4] == axc]
+            top = [(geo[k][axc], geo[k][axc] + geo[k][axc + 2]) for k in geo if items[k]['parent'] == '1']
+            lo_ = min(s[0] for s in spans)
+            hi_ = max(s[1] for s in spans)
+            cuts = [u for u in range(up40(lo_), int(hi_) + 1, G)
+                    if not any(t0 < u < t1 for t0, t1 in top) and any(s[0] < u < s[1] for s in spans)]
+            if cuts:
+                u = max(cuts, key=lambda u: (sum(s[0] < u < s[1] for s in spans), -abs(u - (lo_ + hi_) / 2)))
+                widen = (axc, u)
+    return routes, total, widen
+
+
 def build(src, lay, title):
+    """흑백 그림은 선 통로가 모자라면 그 틈을 40씩 넓혀 다시 만든다(나아지지 않으면 멈춘다).
+    흑백이 아닌 그림은 한 번만 만든다(결과가 바뀌지 않는다)."""
+    shifts, best = [], None
+    for _ in range(16):
+        xml, cost, req = _build(src, copy.deepcopy(lay), title, shifts)
+        if best is not None and cost >= best[1]:
+            return best[0]
+        best = (xml, cost)
+        if not req:
+            break
+        shifts = shifts + [req]
+    return best[0]
+
+
+def _build(src, lay, title, shifts=()):
     global MONO
     MONO = bool(re.search(r'^\s*%%\s*style:\s*mono\s*$', src, re.M))
     shapes, cstyles = parse_source(src)
@@ -679,6 +970,12 @@ def build(src, lay, title):
             x0 = min(geo[n][0] for n in nb)
             x1 = max(geo[n][0] + geo[n][2] for n in nb)
             geo[k] = (x0, y, x1 - x0, h)
+    for ax, cut in shifts:  # 흑백: 선 통로가 모자란 틈을 넓힌다(캔버스 최상위 도형을 cut부터 40씩 민다)
+        for k in geo:
+            if items[k]['parent'] == '1' and geo[k][ax] >= cut:
+                g_ = list(geo[k])
+                g_[ax] += G
+                geo[k] = tuple(g_)
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>']
     def absxy0(k):
         if k == '1':
@@ -908,7 +1205,9 @@ def build(src, lay, title):
             c = (small[c0] + small[c1]) / 2
             if not lo < c < hi:
                 c = r40((lo + hi) / 2)
-            fo = round((c - A[c0]) / (A[c1] - A[c0]), 4)
+            if not lo < c < hi:  # 격자점이 겹치는 구간 끝(도형 모서리)에 떨어지면 구간 가운데
+                c = (lo + hi) / 2
+            fo =round((c - A[c0]) / (A[c1] - A[c0]), 4)
             fi = round((c - B[c0]) / (B[c1] - B[c0]), 4)
 
             def clash(k, sd, d, f, L):
@@ -961,6 +1260,11 @@ def build(src, lay, title):
             for side in (left, right):
                 for j, (i, ux, lx, lo) in enumerate(side):
                     lanes[i] = (ux, lx, r40(top + step * (j + 1)) if step >= 40 else top + step * (j + 1))
+
+    routes, route_cost, widen = {}, 0, None
+    if MONO:
+        routes, route_cost, widen = route_mono(edges, frac, layer_y, items, geo, gkind, absxy, point)
+        lanes = {i: v for i, v in lanes.items() if i not in routes}  # 고르지 못한 선은 앞의 통로 규칙을 따른다
 
     pair_edges, label_pos = {}, {}
     for i, (e, a, b, sa, sb) in enumerate(edges):
@@ -1043,6 +1347,12 @@ def build(src, lay, title):
                 pts = (f'<Array as="points"><mxPoint x="{p1:g}" y="{ly:g}"/><mxPoint x="{p2:g}" y="{ly:g}"/></Array>')
             else:  # 좌→우: 통로는 세로선, 교차축은 y
                 pts = (f'<Array as="points"><mxPoint x="{ly:g}" y="{p1:g}"/><mxPoint x="{ly:g}" y="{p2:g}"/></Array>')
+        if i in routes:  # 흑백: 선마다 따로 고른 꺾임점과 글자 자리
+            bends, lpos = routes[i]
+            pts = ('<Array as="points">' + ''.join(f'<mxPoint x="{px:g}" y="{py:g}"/>' for px, py in bends) +
+                   '</Array>')
+            if lpos is not None:
+                label_pos[i] = lpos
         pos = f' x="{label_pos[i]:g}"' if i in label_pos else ''
         lab, m_a, m_b = e['label'] or '', '', ''
         mm = MULT_RE.match(lab)
@@ -1230,7 +1540,7 @@ def build(src, lay, title):
     return (f'<mxfile host="drawio" type="device"><diagram id="d1" name="{esc(title)}">'
             '<mxGraphModel grid="1" gridSize="40" guides="1" tooltips="1" connect="1" arrows="1" fold="1" '
             'page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">'
-            f'<root>{"".join(cells)}</root></mxGraphModel></diagram></mxfile>\n')
+            f'<root>{"".join(cells)}</root></mxGraphModel></diagram></mxfile>\n'), route_cost, widen
 
 
 if __name__ == '__main__':

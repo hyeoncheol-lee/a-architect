@@ -132,7 +132,7 @@ node tools/render_drawio_png.js example/out example/out/png drawio/src/main/weba
 | `tools/convert.sh` | ①~⑥을 한 번에 실행 |
 | `tools/extract_layout.js` | 머메이드 SVG → 좌표 JSON. 노드(`g.node`), subgraph(`g.cluster`), 선(`path.flowchart-link`의 `data-points`, 글자) |
 | `tools/mmd2drawio.py` | 좌표 JSON + 머메이드 원본 → draw.io. 크기 통일, 40 격자, 줄·열 맞춤, 순서 유지, subgraph 맞춤, 직교선, 변 위 연결점 분배 |
-| `tools/check_drawio.py` | 격자 벗어남·도형 겹침 점검. 0이어야 합니다 |
+| `tools/check_drawio.py` | 격자 벗어남·도형 겹침·선 겹침(같은 길을 겹쳐 지나는 선)·글자 겹침 점검. 모두 0이어야 합니다 |
 | `tools/render_drawio_png.js` | draw.io 공식 뷰어로 PNG(2배 해상도) 생성. 서버 없이 페이지에 스크립트를 직접 넣습니다 |
 | `example/sample.mmd` | 예제(4.2 CQRS 그림을 줄인 것) |
 | `example/out/` | 예제 결과(`sample.drawio`, `png/sample.png`) |
