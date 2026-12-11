@@ -82,13 +82,15 @@
 | V3 | Google Cloud 신뢰성 가이드: 단일 zone 99.9%(30일 43.2분), 한 리전의 여러 zone 99.99%(4.3분), 여러 리전 99.999%(26초). Compute Engine SLA: 단일 인스턴스 99.9%, 여러 zone 인스턴스 99.99% | [GCP building blocks](https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks), [Compute Engine SLA](https://cloud.google.com/compute/sla) | 검토 중 |
 | V4 | 99.9% = 연 약 8시간 45분, 월 약 43분 중단 허용(계산값) | 계산 | 검토 중 |
 
-## 9. 장비 상태 DB 쓰기 초당 약 5만 번의 부담 (12-10, QA-02 위험 ⑤ 근거, 검토 중)
+## 9. 장비 상태 DB 쓰기 초당 약 5만 번의 부담 (12-10, QA-02 위험 ⑤ 근거, 12-11 밤 W4·W5 추가, 검토 중)
 
 | No | 근거 | 수치 | 출처 |
 |---|---|---|---|
 | W1 | PostgresBench HA(ClickHouse 측정, 벤더 자료), 16 vCPU, 약 500GB | 단일 노드 약 26,328 TPS, 동기 standby 2대 quorum 약 20,720 TPS(약 79%, p99 13.2→33.5ms). Crunchy Bridge 단일 약 11,113 TPS, RDS 단일 약 4,399 TPS, RDS Multi-AZ(동기 1대) 약 4,461 TPS | https://clickhouse.com/blog/postgresbench-ha.md |
 | W2 | 단일 Primary 쓰기 한계는 저장 장치가 좌우(로컬 NVMe vs 네트워크 저장소) | 정성 | https://clickhouse.com/resources/engineering/scale-postgres-increase-tps-without-sharding |
 | W3 | Percona InnoDB vs MyRocks, sysbench write-only, 64 threads | 16 vCPU/32GB 약 26,225 TPS, 32 vCPU/64GB 약 36,219 TPS (날짜 미확인) | https://www.percona.com/?p=43332 |
+| W4 | 내구성 유지(commit마다 WAL flush) 단건 쓰기, 16코어·NVMe, PostgreSQL 18(개인 블로그) | 현실적인 트랜잭션 쓰기 약 1,875건/초. 「초당 5만 쓰기」 측정은 synchronous_commit을 끈 결과라는 지적 | https://dev.to/haikasatryan/postgresql-write-performance-what-the-benchmarks-wont-tell-you-mm7 |
+| W5 | CYBERTEC, 노트북 로컬 NVMe, pgbench | 기본 약 1,576 TPS, commit_delay 10µs 약 1,703 TPS. synchronous_commit off가 commit_delay 조정보다 효과 큼(대신 장애 때 최근 commit 일부 잃음) | https://www.cybertec-postgresql.com/en/?p=127586 |
 | 해석 | 위 TPS는 트랜잭션 하나에 쓰기 여러 건(pgbench 4건, sysbench write-only 4건 안팎). 응답마다 한 번씩 쓰면 초당 약 5만 트랜잭션 → 일반 단일 인스턴스 측정치(약 4천~3.6만 TPS)를 넘거나 상단. 대여소 단위로 모으면 초당 약 830 트랜잭션 → 여유 | | |
 
 ## 10. 처리 서버 공유 vs 분리의 근거 (12-10, QA-02 비교 축, 검토 중)
