@@ -22,6 +22,30 @@
        - port는 component subgraph 안에 둔다. 생성기가 이어진 상대 쪽 경계로 옮긴다(20x20, 중심이 격자 위)
        - 선 글자 "()이름": 요구(시작 쪽)·제공(끝 쪽) 인터페이스를 ball/socket으로 맞물려 가운데에 그린다
        - 선 글자 "[a] 이름 [b]": 양 끝 multiplicity(a는 시작 쪽, b는 끝 쪽). 이름은 가운데
+    9) 4·5장용 표기(추가, 기존 그림의 결과는 바뀌지 않는다)
+       - 흑백: 원본 어디엔가 `%% style: mono` 줄(첫 줄 권장)이 있으면 흰 채움·검은 선으로 그린다.
+         화살촉은 열린 화살표(UML 의존·통신 경로), 이름 줄(«…»·{…}가 아닌 줄)은 굵게 쓴다.
+         node subgraph는 이름 칸 아래에 가로줄을 긋는다(UML 노드의 이름 칸).
+         선 양 끝 multiplicity는 선 끝 바로 옆에 쓴다(짧은 선에서도 선 이름과 겹치지 않게).
+         `%% style: mono`가 없는 원본(2·3장 그림, 지금까지의 4장 그림)은 결과가 한 글자도 바뀌지 않는다
+       - {…} 줄: node·exenv·ext의 라벨(또는 node·exenv subgraph 제목)의 마지막 줄이 `{…}`이면
+         이름 아래에 오른쪽 맞춤으로 쓴다. 예: `AS["대여·반납 처리 서버<br>{N+1대}"]`
+       - exenv: 노드로도 쓸 수 있다(안이 빈 «executionEnvironment» 3D 상자). 의존은 `A -.-> B`(점선)
+       - ext: 바깥 요소(연회색 사각형). 라벨에 «external system»·«external device» 줄과 `{75만 개}` 줄을 쓴다
+       - idef / enum: «interface» / «enumeration» 상자. 라벨 첫 줄은 이름, 나머지 줄은 operation
+         (`이름(인자: 타입): 반환`, 앞에 + 가 없으면 붙인다) 또는 열거값. 크기는 글자에 맞춘다(40 배수).
+         선 없이 늘어놓을 때는 `A ~~~ B`(보이지 않는 선)로 줄·열을 정한다
+       - port 이름: `p1["p대여반납"]`처럼 라벨을 주면 포트 바깥(선 오른쪽 위·아래)에 쓴다.
+         multiplicity도 같이 쓴다: `r리더기[1..75만]`. 라벨이 " "이면 이름 없이 그린다.
+         오른쪽에 자리가 없으면(바깥 layer 경계를 넘으면) 선 왼쪽에 쓴다. 이름 붙은 포트를 담은
+         컴포넌트는 이름이 들어갈 만큼 넓힌다
+       - 흑백 그림의 맞물림("()이름"): 포트는 상대 쪽 위치에 가장 가까운 칸에 두고(선이 곧게),
+         공(ball/socket)은 제공 포트 바깥 법선 위에 둔다. 요구 포트에서 공까지는 직각으로 꺾어 잇되,
+         컴포넌트 상자·layer 탭 글자·앞서 그린 공과 선·포트 이름을 피하는 길을 고른다(layer 안쪽 위 여백 120)
+       - socket: 요구 인터페이스(반원). port 하나에 이어 두면 그 port가 붙은 변 바깥에 곧게 둔다.
+         바깥 장비와 잇는 «socket» 포트에 쓴다. 예: `p_out --- S1`, `class S1 socket`
+       - layer subgraph 사이 선(`L1 -.-> L2`)은 오른쪽 끝에서 40 안쪽에 곧게 그린다(포트 선과 겹치지 않게).
+         나란히 놓인 layer(같은 줄)도 둘 수 있다
 """
 import html
 import json
@@ -37,9 +61,16 @@ PAD = 40        # subgraph 안쪽 여백(제목도 이 안에 들어간다)
 SIZE = {'rect': (200, 80), 'round': (200, 80), 'stadium': (200, 80), 'subroutine': (200, 80),
         'cylinder': (200, 80), 'circle': (160, 160), 'actor': (40, 80),
         'usecase': (200, 80), 'note': (200, 80),
-        'node': (200, 80), 'component': (200, 80), 'artifact': (200, 80), 'port': (20, 20), 'iface': (20, 20)}
+        'node': (200, 80), 'component': (200, 80), 'artifact': (200, 80), 'port': (20, 20), 'iface': (20, 20),
+        'exenv': (200, 80), 'ext': (200, 80), 'idef': (200, 120), 'enum': (200, 120), 'socket': (20, 20)}
 UML_SHAPES = ('actor', 'usecase', 'note')   # class 이름으로 지정하는 UML 모양
-ARCH_SHAPES = ('node', 'component', 'artifact', 'port', 'iface')  # 배치도·구조도 노드 모양
+ARCH_SHAPES = ('node', 'component', 'artifact', 'port', 'iface',
+               'exenv', 'ext', 'idef', 'enum', 'socket')  # 배치도·구조도 노드 모양
+CLASSIFIER = ('idef', 'enum')  # «interface»·«enumeration» 상자(이름 칸 + 내용 칸)
+MONO = False  # `%% style: mono`: 4·5장 흑백 그림(build에서 정한다)
+MONO_COLORS = {'#ECECFF': '#ffffff', '#9370DB': '#000000', '#ffffde': '#ffffff', '#aaaa33': '#000000',
+               '#333333': '#000000', '#666666': '#000000', '#fff5ad': '#ffffff'}
+MULTI_LINE = re.compile(r'^\{.*\}$')  # 이름 아래 오른쪽에 쓰는 {대수·역할} 줄
 GROUP_KINDS = ('node', 'exenv', 'component', 'layer')             # 배치도·구조도 subgraph 모양
 SMALL = 20  # 포트·인터페이스 크기(중심을 격자에 둔다)
 HUB = 'hub'  # class hub: 이어진 도형들의 범위만큼 흐름 교차 방향으로 늘린다(선이 곧게 나가도록)
@@ -65,6 +96,11 @@ STYLE = {
     'artifact': 'rounded=0;whiteSpace=wrap;html=1;',
     'port': 'rounded=0;html=1;fillColor=#ffffff;strokeColor=#333333;',
     'iface': 'ellipse;html=1;fillColor=#ffffff;strokeColor=#333333;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=4;',
+    'exenv': 'shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;fillColor=#ffffff;strokeColor=#aaaa33;',
+    'ext': 'rounded=0;whiteSpace=wrap;html=1;fillColor=#f2f2f2;strokeColor=#666666;',
+    'idef': 'swimlane;fontStyle=0;startSize=40;html=1;whiteSpace=wrap;collapsible=0;fillColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#333333;',
+    'enum': 'swimlane;fontStyle=0;startSize=40;html=1;whiteSpace=wrap;collapsible=0;fillColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#333333;',
+    'socket': 'shape=requiredInterface;html=1;fillColor=none;strokeColor=#333333;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=4;',
 }
 GROUP_STYLE = {
     'node': 'shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=12;verticalAlign=top;align=left;spacingLeft=6;spacingTop=4;',
@@ -89,6 +125,34 @@ def text_w(t):
 
 def esc(s):
     return html.escape(s, quote=True)
+
+
+def node_header(lines):
+    """흑백 node subgraph의 이름 칸 높이(가로줄 위치)와 안쪽 도형을 둘 위쪽 여백."""
+    y = 12 + 6 + lines * 15 + 6   # 3D 윗면 12 + 여백 + 줄 높이
+    return y, up40(y + 30)
+
+
+def classifier_size(text):
+    """«interface»·«enumeration» 상자 크기: 이름 칸 40 + 내용 줄 수만큼(40 배수), 폭은 가장 긴 줄에 맞춘다."""
+    lines = text.split('\n')
+    body = [op_line(t) for t in lines[1:]] or ['']
+    w = max(200, up40(max(text_w(t) for t in body + [lines[0]]) + 24))
+    return w, 40 + up40(len(body) * 16 + 12)
+
+
+def op_line(t):
+    return t if t[:1] in '+-#~' or '(' not in t else '+ ' + t
+
+
+def label_html(text, bold):
+    """라벨 HTML: 마지막 줄이 {…}이면 이름 아래 오른쪽 맞춤, bold면 이름 줄(«…»·{…}가 아닌 줄)을 굵게."""
+    lines = text.split('\n')
+    tail = ''
+    if len(lines) > 1 and MULTI_LINE.match(lines[-1].strip()):
+        tail = f'<div style="text-align:right">{esc(lines.pop().strip())}</div>'
+    out = [f'<b>{esc(t)}</b>' if bold and t.strip() and not t.startswith('«') else esc(t) for t in lines]
+    return '<br>'.join(out) + tail
 
 
 # ---------- 머메이드 원본 해석: 도형 모양, classDef ----------
@@ -249,6 +313,8 @@ def layout(lay, shapes):
             shp, text = 'actor', text.replace('«actor»', '').strip()
         b = n['box']
         items['n_' + nid] = {'kind': 'node', 'id': nid, 'text': text, 'shape': shp}
+        if shp in CLASSIFIER:
+            items['n_' + nid]['size'] = classifier_size(text)
         orig['n_' + nid] = Box(b['x'], b['y'], b['w'], b['h'])
 
     def inside(a, g):
@@ -268,7 +334,7 @@ def layout(lay, shapes):
         it = items[k]
         if it['kind'] == 'group':
             return place(k)
-        w, h = SIZE[it['shape']]
+        w, h = it.get('size') or SIZE[it['shape']]
         return (G, G) if w < G and h < G else (w, h)  # 작은 도형은 한 칸(40)을 차지한다고 보고 배치한다
 
     gkind = shapes.get('__gkind__', {})
@@ -287,6 +353,9 @@ def layout(lay, shapes):
     def place(pid):
         units = kids.get(pid, [])
         if pid != '1' and gkind.get(pid[2:]) == 'component' and all(items[u].get('shape') == 'port' for u in units):
+            names = [items[u]['text'].strip() for u in units]
+            if any(names):  # 이름 붙은 포트: 이름이 들어갈 만큼 넓힌다
+                return (max(SIZE['component'][0], up40(sum(text_w(t) + 24 for t in names) + G)), SIZE['component'][1])
             return SIZE['component']  # 포트만 담은 컴포넌트: 크기 고정, 포트는 나중에 경계로 옮긴다
         units = [u for u in units if items[u].get('shape') != 'port']
         if not units:
@@ -294,6 +363,10 @@ def layout(lay, shapes):
         # 제목이 두 줄 이상이면(3D 노드는 윗면만큼 더 내려온다) 안쪽 도형을 한 칸 더 내린다
         lines = items[pid]['text'].count('\n') + 1 if pid != '1' else 1
         pad_top = PAD * 2 if lines > 1 else PAD
+        if MONO and pid != '1' and gkind.get(pid[2:]) == 'node':  # 이름 칸 아래에 가로줄을 긋는다
+            pad_top = node_header(lines)[1]
+        if MONO and pid != '1' and gkind.get(pid[2:]) == 'layer':  # 위쪽 포트 이름이 layer 경계선에 걸리지 않게
+            pad_top = PAD * 3
         is_layer = lambda k: gkind.get(k[2:]) == 'layer' and items[k]['kind'] == 'group'
         # layer 사이는 두 칸을 띄워 맞물림(ball/socket)이 경계선에 걸리지 않게 한다
         gap_of = lambda a, b: max(G * 2 if is_layer(a) and is_layer(b) else GAP,
@@ -305,6 +378,8 @@ def layout(lay, shapes):
                 w, h = SIZE[items[u]['shape']]
                 x, y = x - w / 2, y - h / 2
             result[u] = (x, y, w, h)
+        if MONO and pid != '1':  # 흑백 그림: 제목이 잘리지 않을 만큼 넓힌다
+            wh = (max(wh[0], up40(max(text_w(t) for t in items[pid]['text'].split('\n')) + 40)), wh[1])
         return wh
 
     place('1')
@@ -318,19 +393,42 @@ def align_layers(items, geo, gkind):
     for k, it in items.items():
         if it['kind'] == 'group' and gkind.get(k[2:]) == 'layer' and k in geo:
             by_parent.setdefault(it['parent'], []).append(k)
+    def widen(k, x, w):  # layer를 x에 두고 폭을 w로, 안의 도형은 가운데로
+        x1, y, w0, h = geo[k]
+        dx = r40((w - w0) / 2)
+        geo[k] = (x, y, w, h)
+        for c, it in items.items():
+            if it['parent'] == k and c in geo:
+                cx, cy, cw, ch = geo[c]
+                geo[c] = (cx + dx, cy, cw, ch)
+
     for ks in by_parent.values():
         if len(ks) < 2:
             continue
+        rows = []  # 높이가 겹치는 layer는 같은 줄(나란히 놓인 layer)
+        for k in sorted(ks, key=lambda k: geo[k][1]):
+            for row in rows:
+                if any(geo[k][1] < geo[o][1] + geo[o][3] and geo[o][1] < geo[k][1] + geo[k][3] for o in row):
+                    row.append(k)
+                    break
+            else:
+                rows.append([k])
+        if len(rows) < 2:
+            continue
         x0 = min(geo[k][0] for k in ks)
-        w = max(geo[k][2] for k in ks)
-        for k in ks:
-            x, y, w0, h = geo[k]
-            dx = r40((w - w0) / 2)
-            geo[k] = (x0, y, w, h)
-            for c, it in items.items():
-                if it['parent'] == k and c in geo:
-                    cx, cy, cw, ch = geo[c]
-                    geo[c] = (cx + dx, cy, cw, ch)
+        span = lambda row: max(geo[k][0] + geo[k][2] for k in row) - min(geo[k][0] for k in row)
+        w = max(span(row) for row in rows)
+        for row in rows:
+            if len(row) == 1:
+                widen(row[0], x0, w)
+                continue
+            row.sort(key=lambda k: geo[k][0])
+            d = x0 - geo[row[0]][0]  # 줄 전체를 왼쪽 끝에 맞추고, 마지막 layer를 늘려 오른쪽 끝을 맞춘다
+            for k in row:
+                x, y, w0, h = geo[k]
+                geo[k] = (x + d, y, w0, h)
+            last = row[-1]
+            widen(last, geo[last][0], x0 + w - geo[last][0])
 
 
 # ---------- Use Case Diagram 전용 배치 ----------
@@ -488,8 +586,14 @@ def place_ports(items, geo, lay):
         lst.sort(key=lambda t: t[1])
         n = len(lst)
         half = SMALL / 2
-        for j, (p, _) in enumerate(lst):
+        origin = center(comp)[0 if side in ('top', 'bottom') else 1] - span / 2
+        prev = -1
+        for j, (p, t) in enumerate(lst):
             idx = min(len(slots) - 1, max(0, round((j + 1) * (len(slots) + 1) / (n + 1)) - 1))
+            if MONO and len(slots) >= n:  # 흑백 그림: 상대 쪽 위치에 가장 가까운 칸(순서 유지)에 두어 선을 곧게 한다
+                lo_i, hi_i = prev + 1, len(slots) - (n - j)
+                idx = min(range(lo_i, hi_i + 1), key=lambda q: abs(origin + slots[q] - t))
+                prev = idx
             c = slots[idx]
             if side == 'top':
                 geo[p] = (c - half, -half, SMALL, SMALL)
@@ -517,7 +621,7 @@ def align_ifaces(items, geo, lay):
             nbr.setdefault('n_' + a, []).append('n_' + b)
             nbr.setdefault('n_' + b, []).append('n_' + a)
     for k, it in items.items():
-        if it.get('shape') != 'iface' or k not in geo or len(nbr.get(k, [])) != 1:
+        if it.get('shape') not in ('iface', 'socket') or k not in geo or len(nbr.get(k, [])) != 1:
             continue
         p = nbr[k][0]
         if items[p].get('shape') != 'port':
@@ -537,6 +641,8 @@ MULT_RE = re.compile(r'^(?:\[([^\]]*)\])?\s*(.*?)\s*(?:\[([^\]]*)\])?$')
 # ---------- draw.io XML ----------
 
 def build(src, lay, title):
+    global MONO
+    MONO = bool(re.search(r'^\s*%%\s*style:\s*mono\s*$', src, re.M))
     shapes, cstyles = parse_source(src)
     items, geo = layout(lay, {k: v for k, v in shapes.items() if k != '__hubs__'})
     gkind = shapes.get('__gkind__', {})
@@ -574,6 +680,30 @@ def build(src, lay, title):
             x1 = max(geo[n][0] + geo[n][2] for n in nb)
             geo[k] = (x0, y, x1 - x0, h)
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>']
+    def absxy0(k):
+        if k == '1':
+            return 0, 0
+        px, py = absxy0(items[k]['parent'])
+        return px + geo[k][0], py + geo[k][1]
+    for pk, it in items.items():
+        if MONO and it.get('shape') == 'port' and it['text'].strip() and pk in geo and it.get('side') in ('top', 'bottom'):
+            px0 = absxy0(pk)[0]
+            g = items[it['parent']]['parent']
+            while g != '1':
+                if px0 + SMALL + text_w(it['text']) > absxy0(g)[0] + geo[g][2] - 8:
+                    it['lab_left'] = True
+                    break
+                g = items[g]['parent']
+    socket_dir = {}  # 요구 인터페이스(반원): 이어진 포트가 붙은 변 쪽을 등지게
+    sock_ids = {it['id'] for it in items.values() if it['kind'] == 'node'}
+    for e in lay['edges']:
+        a, b = split_edge(e['id'], sock_ids)
+        if not a:
+            continue
+        for s_, p_ in ((a, b), (b, a)):
+            if items['n_' + s_].get('shape') == 'socket' and items['n_' + p_].get('side'):
+                socket_dir['n_' + s_] = {'top': 'south', 'bottom': 'north', 'left': 'east',
+                                         'right': 'west'}[items['n_' + p_]['side']]
 
     def absxy(k):
         if k == '1':
@@ -601,11 +731,48 @@ def build(src, lay, title):
             if it['shape'] != 'actor':
                 extra = cstyles.get(it['id'], '')
                 base = NOTE_C if it['shape'] == 'note' else (GROUP_C if it['shape'] == 'node' else
-                                                             ('' if it['shape'] in ('port', 'iface') else NODE_C))
+                                                             ('' if it['shape'] in ('port', 'iface', 'exenv', 'ext', 'idef',
+                                                                                    'enum', 'socket') else NODE_C))
                 style += extra if 'fillColor' in extra else base + extra
         value = '&lt;br&gt;'.join(esc(t) for t in it['text'].split('\n'))  # 속성 안이므로 <br>을 이스케이프
+        kind = gkind.get(k[2:]) if it['kind'] == 'group' else it['shape']
+        shp = it.get('shape')
+        if shp in CLASSIFIER:  # 이름 칸(«interface» + 이름)과 내용 칸(operation·열거값)
+            lines = it['text'].split('\n')
+            head = '«interface»' if shp == 'idef' else '«enumeration»'
+            value = esc(f'{head}<br><b>{esc(lines[0])}</b>')
+            body = '<br>'.join(esc(op_line(t) if shp == 'idef' else t) for t in lines[1:])
+            cells.append(f'<mxCell id="{k}" value="{value}" style="{style}" vertex="1" parent="{it["parent"]}">'
+                         f'<mxGeometry x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" as="geometry"/></mxCell>')
+            cells.append(f'<mxCell id="{k}_body" value="{esc(body)}" style="text;html=1;align=left;verticalAlign=top;'
+                         f'spacingLeft=8;spacingTop=4;whiteSpace=wrap;fillColor=none;strokeColor=none;{FONT}" '
+                         f'vertex="1" parent="{k}"><mxGeometry y="40" width="{w:g}" height="{h - 40:g}" as="geometry"/></mxCell>')
+            continue
+        bold = MONO and (it['kind'] == 'group' and kind in ('node', 'exenv', 'component', None) or
+                         shp in ('node', 'exenv', 'ext', 'component', 'artifact', 'rect', 'round', 'cylinder',
+                                 'stadium', 'subroutine'))
+        if bold or (kind in ('node', 'exenv', 'ext') and MULTI_LINE.match(it['text'].split('\n')[-1].strip())):
+            value = esc(label_html(it['text'], bold))
+        if MONO and it['kind'] == 'group' and kind == 'node':  # 이름은 가운데, 이름 칸 아래 가로줄
+            style = style.replace('align=left;spacingLeft=6;', 'align=center;')
+        if shp == 'port' and it.get('lab_left'):  # 오른쪽에 자리가 없으면 선 왼쪽에 쓴다
+            style += ('labelPosition=left;align=right;verticalLabelPosition=' +
+                      ('top;verticalAlign=bottom;' if it.get('side') == 'top' else 'bottom;verticalAlign=top;'))
+        elif shp == 'port' and it['text'].strip():  # 포트 이름은 바깥(선 옆)에 쓴다
+            style += {'top': 'labelPosition=right;verticalLabelPosition=top;align=left;verticalAlign=bottom;',
+                      'bottom': 'labelPosition=right;verticalLabelPosition=bottom;align=left;verticalAlign=top;',
+                      'left': 'labelPosition=left;verticalLabelPosition=top;align=right;verticalAlign=bottom;',
+                      'right': 'labelPosition=right;verticalLabelPosition=top;align=left;verticalAlign=bottom;',
+                      }.get(it.get('side'), '')
+        if shp == 'socket':  # 반원이 이어진 포트 반대쪽(바깥)을 향하게
+            style += f'direction={socket_dir.get(k, "south")};'
         cells.append(f'<mxCell id="{k}" value="{value}" style="{style}" vertex="1" parent="{it["parent"]}">'
                      f'<mxGeometry x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" as="geometry"/></mxCell>')
+        if MONO and it['kind'] == 'group' and kind == 'node':
+            hy = node_header(it['text'].count('\n') + 1)[0]
+            cells.append(f'<mxCell id="{k}_hdr" value="" style="endArrow=none;html=1;{EDGE_C}" edge="1" parent="{k}">'
+                         f'<mxGeometry relative="1" as="geometry"><mxPoint x="0" y="{hy}" as="sourcePoint"/>'
+                         f'<mxPoint x="{w - 12:g}" y="{hy}" as="targetPoint"/></mxGeometry></mxCell>')
         if (it['kind'] == 'group' and gkind.get(k[2:]) == 'component') or it.get('shape') == 'component':
             # UML 컴포넌트 아이콘(오른쪽 위, 중심이 격자 위)
             cells.append(f'<mxCell id="{k}_icon" value="" style="shape=module;jettyWidth=6;jettyHeight=3;html=1;'
@@ -730,7 +897,7 @@ def build(src, lay, title):
                 continue
             if {sa, sb} not in ({'left', 'right'}, {'top', 'bottom'}):
                 continue
-            if load[(a, sa)] != 1 or load[(b, sb)] != 1:
+            if (load[(a, sa)] != 1 or load[(b, sb)] != 1) and not MONO:
                 continue
             c0, c1 = (1, 3) if sa in ('left', 'right') else (0, 2)
             A, B = box(a), box(b)
@@ -741,11 +908,31 @@ def build(src, lay, title):
             c = (small[c0] + small[c1]) / 2
             if not lo < c < hi:
                 c = r40((lo + hi) / 2)
-            frac[(i, 'out')] = round((c - A[c0]) / (A[c1] - A[c0]), 4)
-            frac[(i, 'in')] = round((c - B[c0]) / (B[c1] - B[c0]), 4)
+            fo = round((c - A[c0]) / (A[c1] - A[c0]), 4)
+            fi = round((c - B[c0]) / (B[c1] - B[c0]), 4)
+
+            def clash(k, sd, d, f, L):
+                return any(j != i and abs(frac[(j, dd)] - f) * L < 20 for j, _, dd in slots[(k, sd)])
+            if clash(a, sa, 'out', fo, A[c1] - A[c0]) or clash(b, sb, 'in', fi, B[c1] - B[c0]):
+                continue
+            frac[(i, 'out')], frac[(i, 'in')] = fo, fi
 
     def point(sd, f):
         return {'left': (0, f), 'right': (1, f), 'top': (f, 0), 'bottom': (f, 1)}[sd]
+
+    is_layer = lambda k: items[k]['kind'] == 'group' and gkind.get(k[2:]) == 'layer'
+    layer_y = {}  # folder 탭이 있는 위 변은 탭 높이(20)만큼 내려 몸통에 닿게
+    for i, (e, a, b, sa, sb) in enumerate(edges):
+        if not (is_layer(a) and is_layer(b)) or {sa, sb} != {'top', 'bottom'}:
+            continue
+        A, B = box(a), box(b)
+        cx = min(A[2], B[2]) - G
+        if max(A[0], B[0]) < cx:
+            frac[(i, 'out')] = round((cx - A[0]) / (A[2] - A[0]), 4)
+            frac[(i, 'in')] = round((cx - B[0]) / (B[2] - B[0]), 4)
+        for d, k_, sd in (('out', a, sa), ('in', b, sb)):
+            if sd == 'top':
+                layer_y[(i, d)] = round(20 / geo[k_][3], 4)
 
     # 위→아래 흐름도: 대각선으로 잇는 선마다 서로 다른 가로 통로(lane)를 준다.
     # 위쪽 도형 기준으로 묶어, 왼쪽으로 가는 선은 왼쪽 연결점부터, 오른쪽으로 가는 선은 오른쪽 연결점부터
@@ -818,6 +1005,12 @@ def build(src, lay, title):
 
     for i, (e, a, b, sa, sb) in enumerate(edges):
         dashed = 'dotted' in e['cls'] or 'dashed' in e['cls']
+        port_line = MONO and {items[a].get('shape'), items[b].get('shape')} in ({'port', 'socket'}, {'port', 'iface'})
+        if port_line:  # 포트와 공·반원: 곧은 선
+            st = 'edgeStyle=none;rounded=0;html=1;endArrow=none;' + EDGE_C
+            cells.append(f'<mxCell id="e{i + 1}" value="" style="{st}" edge="1" parent="1" source="{a}" target="{b}">'
+                         '<mxGeometry relative="1" as="geometry"/></mxCell>')
+            continue
         if uml(a) and uml(b):  # Use Case Diagram: 직선, 도형 경계에서 시작·끝
             st = 'edgeStyle=none;rounded=0;html=1;labelBackgroundColor=#ffffff;' + FONT + EDGE_C
             if dashed:
@@ -831,6 +1024,8 @@ def build(src, lay, title):
             st += 'endArrow=block;endFill=1;' if e['end'] else 'endArrow=none;'
             ex, ey = point(sa, frac[(i, 'out')])
             nx, ny = point(sb, frac[(i, 'in')])
+            ey = layer_y.get((i, 'out'), ey)
+            ny = layer_y.get((i, 'in'), ny)
             st += f'exitX={ex};exitY={ey};exitPerimeter=0;entryX={nx};entryY={ny};entryPerimeter=0;'
         if e['start']:
             st += 'startArrow=block;startFill=1;'
@@ -858,12 +1053,43 @@ def build(src, lay, title):
                      (f'<mxGeometry{pos} relative="1" as="geometry">{pts}</mxGeometry>' if pts
                       else f'<mxGeometry{pos} relative="1" as="geometry"/>') + '</mxCell>')
         for suf, txt, x in (('s', m_a, -0.85), ('t', m_b, 0.85)):  # 양 끝 multiplicity
+            if txt and MONO and not (uml(a) and uml(b)):
+                # 흑백 그림: 선 끝에서 바깥으로 14, 선 왼쪽(가로선이면 위)으로 12 떨어진 자리(짧은 선에서도 이름과 겹치지 않게)
+                sd = sa if suf == 's' else sb
+                ox, oy = {'top': (-12, -14), 'bottom': (-12, 14), 'left': (-14, -12), 'right': (14, -12)}[sd]
+                ox -= 2 * len(txt) if sd in ('top', 'bottom') else 0
+                cells.append(f'<mxCell id="e{i + 1}{suf}" value="{esc(txt)}" style="edgeLabel;html=1;resizable=0;'
+                             f'align=center;verticalAlign=middle;labelBackgroundColor=none;{FONT}" vertex="1" '
+                             f'connectable="0" parent="e{i + 1}">'
+                             f'<mxGeometry x="{-1 if suf == "s" else 1}" relative="1" as="geometry">'
+                             f'<mxPoint x="{ox}" y="{oy}" as="offset"/></mxGeometry></mxCell>')
+                continue
             if txt:
                 cells.append(f'<mxCell id="e{i + 1}{suf}" value="{esc(txt)}" style="edgeLabel;html=1;resizable=0;'
                              f'labelBackgroundColor=#ffffff;{FONT}" vertex="1" connectable="0" parent="e{i + 1}">'
                              f'<mxGeometry x="{x}" y="-12" relative="1" as="geometry"><mxPoint as="offset"/></mxGeometry></mxCell>')
 
     # 요구·제공 인터페이스 맞물림(ball/socket): 두 포트 가운데 격자 점에 그리고, 양쪽에서 곧게 잇는다
+    # 흑백 맞물림 선이 피할 것: 앞서 그린 공·공 이름·선 구간, 포트 이름(글자 상자)
+    asm_obst = []
+    if MONO:
+        for pk, it in items.items():
+            if it.get('shape') == 'port' and it['text'].strip() and pk in geo:
+                px0, py0 = absxy(pk)
+                tw, sd = text_w(it['text']), it.get('side')
+                if it.get('lab_left'):
+                    y0 = py0 - 16 if sd == 'top' else py0 + SMALL
+                    asm_obst.append((px0 - tw, y0, px0, y0 + 16))
+                elif sd == 'left':
+                    asm_obst.append((px0 - tw, py0 - 16, px0, py0))
+                elif sd in ('top', 'right'):
+                    asm_obst.append((px0 + SMALL, py0 - 16, px0 + SMALL + tw, py0))
+                elif sd == 'bottom':
+                    asm_obst.append((px0 + SMALL, py0 + SMALL, px0 + SMALL + tw, py0 + SMALL + 16))
+        for g, it in items.items():
+            if it['kind'] == 'group' and gkind.get(g[2:]) == 'layer' and g in geo:
+                gx0, gy0 = absxy(g)
+                asm_obst.append((gx0, gy0 - 8, gx0 + min(geo[g][2], up40(text_w(it['text']) + 16)) + 8, gy0 + 28))
     for j, (e, a, b) in enumerate(asm):
         ax, ay = absxy(a)
         bx, by = absxy(b)
@@ -877,10 +1103,117 @@ def build(src, lay, title):
             d = 'north' if ay < cy else 'south'
         name = e['label'][2:].strip()
         k = f'asm{j + 1}'
-        cells.append(f'<mxCell id="{k}" value="{esc(name)}" style="shape=providedRequiredInterface;html=1;direction={d};'
-                     f'fillColor=#ffffff;strokeColor=#333333;labelPosition=right;verticalLabelPosition=middle;align=left;'
-                     f'verticalAlign=middle;spacingLeft=6;labelBackgroundColor=#ffffff;{FONT}" vertex="1" parent="1">'
-                     f'<mxGeometry x="{cx - SMALL / 2:g}" y="{cy - SMALL / 2:g}" width="{SMALL}" height="{SMALL}" as="geometry"/></mxCell>')
+        if not (MONO and items[a].get('side') and items[b].get('side')):  # 흑백 그림은 아래에서 따로 그린다
+            cells.append(f'<mxCell id="{k}" value="{esc(name)}" style="shape=providedRequiredInterface;html=1;direction={d};'
+                         f'fillColor=#ffffff;strokeColor=#333333;labelPosition=right;verticalLabelPosition=middle;align=left;'
+                         f'verticalAlign=middle;spacingLeft=6;labelBackgroundColor=#ffffff;{FONT}" vertex="1" parent="1">'
+                         f'<mxGeometry x="{cx - SMALL / 2:g}" y="{cy - SMALL / 2:g}" width="{SMALL}" height="{SMALL}" as="geometry"/></mxCell>')
+        nrm = {'top': (0, -1), 'bottom': (0, 1), 'left': (-1, 0), 'right': (1, 0)}
+        sb_, sa_ = items[b].get('side'), items[a].get('side')
+        if MONO and sb_ in nrm and sa_ in nrm:
+            nx_, ny_ = nrm[sb_]
+            dist = abs(by - ay) if nx_ == 0 else abs(bx - ax)
+            # 공 자리: 포트 바깥 법선 위 40 배수 거리 가운데, 묶음(layer·컴포넌트) 경계선에서 가장 먼 곳
+            def border_gap(px, py):
+                best = 1e9
+                for g, it in items.items():
+                    if it['kind'] != 'group' or g not in geo:
+                        continue
+                    gx0, gy0 = absxy(g)
+                    gx1, gy1 = gx0 + geo[g][2], gy0 + geo[g][3]
+                    if nx_ == 0 and gx0 <= px <= gx1:
+                        best = min(best, abs(py - gy0), abs(py - gy1))
+                    if ny_ == 0 and gy0 <= py <= gy1:
+                        best = min(best, abs(px - gx0), abs(px - gx1))
+                return best
+            # 컴포넌트 상자(선이 지나가면 안 되는 것). 경계에 붙어 지나가지 않게 8씩 넓혀 본다
+            obst = []
+            for g, it in items.items():
+                if g in geo and ((it['kind'] == 'group' and gkind.get(g[2:]) == 'component') or
+                                 it.get('shape') in ('component', 'node', 'rect', 'idef', 'enum')):
+                    gx0, gy0 = absxy(g)
+                    obst.append((gx0 - 8, gy0 - 8, gx0 + geo[g][2] + 8, gy0 + geo[g][3] + 8))
+
+            def seg_hits(x0, y0, x1, y1):
+                lx, hx, ly, hy = min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1)
+                n = sum(1 for o in obst + asm_obst if lx < o[2] and hx > o[0] and ly < o[3] and hy > o[1])
+                for g, it in items.items():  # 묶음(layer 등) 경계선을 따라 달리지 않게
+                    if it['kind'] != 'group' or g not in geo:
+                        continue
+                    gx0, gy0 = absxy(g)
+                    gx1, gy1 = gx0 + geo[g][2], gy0 + geo[g][3]
+                    if ly == hy and lx < gx1 and hx > gx0 and min(abs(ly - gy0), abs(ly - gy1)) < 10:
+                        n += 1
+                    if lx == hx and ly < gy1 and hy > gy0 and min(abs(lx - gx0), abs(lx - gx1)) < 10:
+                        n += 1
+                return n
+            cands = list(range(G, max(G, int(dist) - G) + 1, G))
+            off = max(cands, key=lambda o: (-seg_hits(bx + nx_ * (SMALL / 2 + 9), by + ny_ * (SMALL / 2 + 9),
+                                                     bx + nx_ * o, by + ny_ * o),
+                                            min(border_gap(bx + nx_ * o, by + ny_ * o), 60), -o))
+            cx, cy = bx + nx_ * off, by + ny_ * off
+            d = {'top': 'north', 'bottom': 'south', 'left': 'west', 'right': 'east'}[sb_]
+            name = e['label'][2:].strip()
+            k = f'asm{j + 1}'
+            cells.append(f'<mxCell id="{k}" value="{esc(name)}" style="shape=providedRequiredInterface;html=1;direction={d};'
+                         f'fillColor=#ffffff;strokeColor=#000000;labelPosition=right;verticalLabelPosition=middle;align=left;'
+                         f'verticalAlign=middle;spacingLeft=6;labelBackgroundColor=#ffffff;{FONT}" vertex="1" parent="1">'
+                         f'<mxGeometry x="{cx - SMALL / 2:g}" y="{cy - SMALL / 2:g}" width="{SMALL}" height="{SMALL}" as="geometry"/></mxCell>')
+            # 요구 포트 → 공: 포트 변에서 수직으로 나가 직각으로 꺾는다(꺾임점을 직접 준다)
+            pax, pay = ax + nrm[sa_][0] * SMALL / 2, ay + nrm[sa_][1] * SMALL / 2
+            ex_, ey_ = {'top': (0.5, 0), 'bottom': (0.5, 1), 'left': (0, 0.5), 'right': (1, 0.5)}[sa_]
+            pts = []
+            if ny_ != 0 and nrm[sa_][1] != 0:      # 둘 다 세로: 컴포넌트를 피하는 길을 찾는다
+                sy = nrm[sa_][1]
+                ey = cy - ny_ * SMALL / 2           # 공에 닿는 점
+                tail = abs(pax - cx) < 1 and not seg_hits(pax, pay + sy * 9, pax, ey)
+                if not tail:
+                    best = None
+                    lo_x = min(pax, cx) - 6 * G
+                    xs = [pax, cx] + [x for x in range(int(lo_x // G) * G, int(max(pax, cx) + 6 * G), G)]
+                    ys = sorted({y for y in range(int(min(pay, ey) // G) * G, int(max(pay, ey)) + G, G)
+                                 if (y - pay) * sy >= G and (ey - y) * sy >= G / 2})
+                    for y1 in [y for y in ys if (y - pay) * sy <= 3 * G] or [(pay + ey) / 2]:
+                        for xc in xs:
+                            for y2 in [y for y in ys if (y - y1) * sy >= 0] or [y1]:
+                                path = [(pax, pay), (pax, y1), (xc, y1), (xc, y2), (cx, y2), (cx, ey)]
+                                hit = sum(seg_hits(path[q][0], path[q][1] + (sy * 9 if q == 0 else 0),
+                                                   path[q + 1][0], path[q + 1][1]) for q in range(5))
+                                ln = sum(abs(path[q][0] - path[q + 1][0]) + abs(path[q][1] - path[q + 1][1])
+                                         for q in range(5))
+                                bends = (xc != pax) + (xc != cx) + (y1 != y2)
+                                score = (hit, ln + 20 * bends)
+                                if best is None or score < best[0]:
+                                    best = (score, path)
+                    path = []
+                    for pt in best[1]:  # 같은 점을 빼고
+                        if not path or pt != path[-1]:
+                            path.append(pt)
+                    pts = [path[q] for q in range(1, len(path) - 1)  # 일직선 위의 점을 뺀다
+                           if not (path[q - 1][0] == path[q][0] == path[q + 1][0] or
+                                   path[q - 1][1] == path[q][1] == path[q + 1][1])]
+            elif nx_ != 0 and nrm[sa_][0] != 0:    # 둘 다 가로: 가운데 x에서 세로로
+                if abs(pay - cy) >= 1:
+                    mx = (pax + cx - nx_ * SMALL / 2) / 2
+                    pts = [(mx, pay), (mx, cy)]
+            elif nrm[sa_][1] != 0:                 # 포트는 세로, 공은 가로로 받음
+                pts = [(pax, cy)]
+            else:
+                pts = [(cx, pay)]
+            arr = ''.join(f'<mxPoint x="{px:g}" y="{py:g}"/>' for px, py in pts)
+            # 그린 공(이름 포함)과 선 구간을 다음 선이 피하게 기록한다
+            asm_obst.append((cx - SMALL / 2 - 4, cy - SMALL / 2 - 4, cx + SMALL / 2 + 10 + text_w(name), cy + SMALL / 2 + 4))
+            line = [(pax, pay)] + list(pts) + [(cx, cy)]
+            for q in range(len(line) - 1):
+                (x0, y0), (x1, y1) = line[q], line[q + 1]
+                asm_obst.append((min(x0, x1) - 8, min(y0, y1) - 8, max(x0, x1) + 8, max(y0, y1) + 8))
+            asm_obst.append((min(bx, cx) - 8, min(by, cy) - 8, max(bx, cx) + 8, max(by, cy) + 8))
+            cells.append(f'<mxCell id="{k}a" value="" style="edgeStyle=none;rounded=0;html=1;endArrow=none;'
+                         f'exitX={ex_};exitY={ey_};exitPerimeter=0;{EDGE_C}" edge="1" parent="1" source="{a}" target="{k}">'
+                         f'<mxGeometry relative="1" as="geometry"><Array as="points">{arr}</Array></mxGeometry></mxCell>')
+            cells.append(f'<mxCell id="{k}b" value="" style="edgeStyle=none;rounded=0;html=1;endArrow=none;{EDGE_C}" '
+                         f'edge="1" parent="1" source="{k}" target="{b}"><mxGeometry relative="1" as="geometry"/></mxCell>')
+            continue
         straight = abs(ax - bx) < 1 or abs(ay - by) < 1
         for suf, src_, dst in (('a', a, k), ('b', k, b)):
             st = (('edgeStyle=none;' if straight else 'edgeStyle=orthogonalEdgeStyle;') +
@@ -888,6 +1221,12 @@ def build(src, lay, title):
             cells.append(f'<mxCell id="{k}{suf}" value="" style="{st}" edge="1" parent="1" source="{src_}" target="{dst}">'
                          '<mxGeometry relative="1" as="geometry"/></mxCell>')
 
+    if MONO:  # 흑백: 머메이드 기본 색을 흰 채움·검은 선으로, 화살촉은 열린 화살표(UML)
+        body = ''.join(cells)
+        for c0, c1 in MONO_COLORS.items():
+            body = body.replace(c0, c1)
+        body = body.replace('Arrow=block;', 'Arrow=open;').replace('endFill=1;', 'endFill=0;').replace('startFill=1;', 'startFill=0;')
+        cells = [body]
     return (f'<mxfile host="drawio" type="device"><diagram id="d1" name="{esc(title)}">'
             '<mxGraphModel grid="1" gridSize="40" guides="1" tooltips="1" connect="1" arrows="1" fold="1" '
             'page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">'

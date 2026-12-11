@@ -1,0 +1,22 @@
+%% style: mono
+flowchart TB
+  RD["«external device»<br>인식 리더기<br>{75만 개}"]
+  LB["부하 분산기<br>{2대(사용 1대, 대기 1대)}"]
+  subgraph AS["대여·반납 처리 서버<br>{N+1대}"]
+    JV["«executionEnvironment»<br>Java 런타임"]
+    LX["«executionEnvironment»<br>Linux"]
+  end
+  subgraph DB["대여·반납 DB 서버<br>{2대(Primary 1대, Replica 1대)}"]
+    RDB["«executionEnvironment»<br>RDBMS"]
+    LX2["«executionEnvironment»<br>Linux"]
+  end
+  PG["«external system»<br>결제대행 시스템"]
+  RD -->|"[*] HTTPS [1]"| LB
+  LB -->|"[1] HTTPS [*]"| AS
+  AS -->|"[*] TCP/IP [1]"| DB
+  AS -->|"[*] HTTPS [1]"| PG
+  JV -.-> LX
+  RDB -.-> LX2
+  class LB,AS,DB node
+  class JV,LX,RDB,LX2 exenv
+  class RD,PG ext
