@@ -59,7 +59,17 @@
 - 표: Name / Description / Deployed BL Components.
 - Description에는 기능과 QA 관점의 역할, 여러 대면 대마다의 역할(Primary, Hot spare), 왜 그렇게 구성했는지를 적는다.
 
-## 3. 지금 규칙 3과 다른 점 (결정할 것)
+## 3. 확정 기준 (2026-12-11 사용자 결정)
+
+- 2·3장 그림(Context, Use Case)은 지금 표기 그대로 둔다. 아래 4번 목록의 1~3은 적용하지 않는다.
+- 5.1 Structure View = `04-structure-interface_Final작성안내-p32.png`. Strict판만 그린다. 노드마다 구조도와 인터페이스 정의(«interface» operation 상자)를 두 장으로 나누고(본문 폭에서 글자 6pt 이상), 그 아래 Component List 표를 둔다.
+- 5.2 Behavior View = `05-behavior-sequence_양식예시.png`.
+- 5.3 Deployment View = `06-deployment-지적사항_Final작성안내-p57.png` + 빨간 지적(노드 이름 = 역할, `{대수(역할)}` 기재). 경로에 프로토콜과 multiplicity, 외부 요소는 회색 «external …» 상자에 `{n개}`. «executionEnvironment»는 제품명 대신 종류 이름(Linux, Java 런타임, RDBMS).
+- 4장 DD 그림도 5장 기준 **그대로** 그린다. Approach마다 필요한 View만 그린다.
+- 4·5장 그림은 흑백(흰 바탕, 검은 선, 외부 요소 연회색).
+- 도구: 구조도·배치도는 `mmd2drawio.py`를 넓혀서(idef, ext, `{…}`, component 아이콘, 흑백) 쓰고, Sequence는 PlantUML 흑백 스타일로 그린다.
+
+## 4. 조사 당시 규칙 3과 달랐던 점
 
 1. **Context multiplicity와 스테레오타입**: 지금은 이름 아래 `[75만]`이고 종류 스테레오타입이 없다. 양식은 «external device»와 `{75만 개}`다.
 2. **Context 화살표 글자**: 지금은 인터페이스 이름만 쓴다. 양식 예시는 글자가 없고, Interim 예시는 이름과 «https»를 함께 쓴다. Interim 제출본은 지금 방식이다.

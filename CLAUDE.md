@@ -99,6 +99,15 @@ Sequence Diagram은 UML 표기(점선 lifeline, ref 프레임)를 지키기 위�
 4. 점검 도구는 쓰지 않는다. PNG를 열어 글자 겹침·잘림을 직접 확인한다.
 5. md 본문에서 PNG를 참조하는 방법과 범례는 위와 같다.
 
+**4·5장 그림 기준** (2·3장 그림은 위 표기 그대로 둔다)
+- 기준 샘플과 표기 정리: `study-docs/figure-samples/`(README의 「확정 기준」).
+  - 5.1 Structure View: Strict판. «layer» 안 component(아이콘), 이름 붙은 port(`p…`/`r…`)와 port multiplicity, ball/socket, layer 사이 점선 의존. 노드마다 **구조도**와 **인터페이스 정의**(«interface» 상자에 `+ 이름(인자: 타입): 반환`, 필요하면 «enumeration») 두 장, 그 아래 Component List 표.
+  - 5.2 Behavior View: 노드 구획 아래 `:컴포넌트` lifeline, 번호 붙은 operation 메시지(`1.1 이름(인자: 타입): 반환`), 반환 점선, 실행 막대, «include»는 `ref` 프레임.
+  - 5.3 Deployment View: 노드 이름이 역할을 나타낸다. 이름 아래 `{대수(역할)}`(예: `{2대(Primary 1대, Replica 1대)}`, `{N+1대}`). 안에 «executionEnvironment»(제품명 대신 종류 이름: Linux, Java 런타임, RDBMS)와 점선 의존. Communication Path에 프로토콜과 끝 multiplicity. 외부 요소는 회색 «external system»/«external device» 상자에 `{75만 개}`.
+- **4장 DD 그림도 5장 기준 그대로** 그린다. Approach마다 그 설계가 가장 잘 보이는 View(Structure·Behavior·Deployment)만, 필요한 만큼 그린다.
+- 4·5장 그림은 **흑백**(흰 바탕·검은 선, 외부 요소 연회색)으로 그린다. 강조색은 이유가 있을 때만 쓰고 범례에 적는다.
+- 범례 한 줄, 6pt 이상 글자, 40 격자·겹침 점검 0은 그대로 지킨다.
+
 ## 규칙 4. 진행한 모든 사항을 `logs/`에 기록한다
 
 - **일자별로 파일 하나**를 쓴다: `logs/YYYY-MM-DD.md`
@@ -118,12 +127,15 @@ Sequence Diagram은 UML 표기(점선 lifeline, ref 프레임)를 지키기 위�
 
 - 별도 브랜치를 만들지 않는다. `main`에서 커밋하고 `origin main`으로 push한다.
 - 작업 하나를 마칠 때마다 커밋하고 push한다.
+- **예외: 보관 브랜치.** 버전을 되돌릴 때는 되돌리기 전 상태를 `archive/YYYY-MM-DD-<설명>` 브랜치로 push해 보관한다. 보관 브랜치에서는 작업하지 않는다. 되돌리기는 reset·force push 없이, 이전 커밋의 파일을 꺼내 새 커밋으로 올린다.
+  - 보관 중: `archive/2026-12-11-feedback-applied`(아키텍트 피드백 반영본: 데이터센터 안 Active redundancy, 보안 QA 포함)
 - **예외: 상시 에이전트 2개 구성**(Herdr 패널)
   - **메인**(`main` 폴더): grill로 결정, 장 본문 작성, 로그 작성, 커밋·push, `assistant` 결과 병합.
   - **`assistant`**(worktree `~/.herdr/worktrees/a-architect/support-work`, 브랜치 `support-work`): 그림 작성·변환·PNG 점검, 5장 그림 방법 시험, 메인이 정한 기계적 수정.
     - `support-work` 브랜치에 커밋만 하고 push하지 않는다. 메인이 `main`으로 병합해 push한다.
     - 결정을 내리지 않고, 로그를 쓰지 않는다. 끝나면 결과를 메인에 보고한다(메인이 로그에 적는다).
     - 장 본문 md는 메인이 맡는다. `assistant`는 주로 `diagrams/`와 `study-docs/`를 고친다.
+  - Herdr 패널이 없는 PC에서는 `assistant`를 하위 agent(git worktree 격리)로 띄운다. 역할과 제한은 위와 같고, 메인이 결과 브랜치를 `main`에 병합한다.
   - 검토는 규칙 7대로 사용자가 요청할 때 report-reviewer를 띄운다.
 
 ## 규칙 6. Word 결과물은 사용자가 확인한다
