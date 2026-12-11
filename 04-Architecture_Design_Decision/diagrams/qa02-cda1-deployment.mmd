@@ -19,11 +19,11 @@ flowchart LR
   LB ~~~ PW
   RS -->|"[*] TCP/IP [*]"| DEV
   MS -->|"[*] TCP/IP [*]"| DEV
-  RS -->|"[*] [1]"| RDB
-  QS -->|"[*] [1]"| RDB
-  QS -->|"[*] [1]"| EDB
-  MS -->|"[*] [1]"| EDB
-  PW -->|"[*] [1]"| RDB
+  RS -->|"[*] TCP/IP [1]"| RDB
+  QS -->|"[*] TCP/IP [1]"| RDB
+  QS -->|"[*] TCP/IP [1]"| EDB
+  MS -->|"[*] TCP/IP [1]"| EDB
+  PW -->|"[*] TCP/IP [1]"| RDB
   PW -->|"[*] HTTPS [1]"| PG
   class LB,RS,QS,MS,PW,RDB,EDB node
   class APP,RD,DEV,PG ext
