@@ -1,8 +1,0 @@
-<map id="qa03-cda2-seq-breaker_map" name="qa03-cda2-seq-breaker_map">
-<area shape="rect" id="id1" href="중단" title="중단" alt="" coords="232,682,266,705"/>
-<area shape="rect" id="id2" href="정상" title="정상" alt="" coords="338,258,373,281"/>
-<area shape="rect" id="id3" href="보낸" title="보낸" alt="" coords="338,1265,396,1288"/>
-<area shape="rect" id="id4" href="보낸" title="보낸" alt="" coords="232,1428,289,1451"/>
-<area shape="rect" id="id5" href="「중단」" title="「중단」" alt="" coords="354,869,504,892"/>
-<area shape="rect" id="id6" href="남은" title="남은" alt="" coords="325,1217,618,1240"/>
-</map>
