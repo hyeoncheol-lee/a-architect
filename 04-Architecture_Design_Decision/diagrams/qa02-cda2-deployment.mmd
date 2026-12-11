@@ -1,16 +1,16 @@
+%% style: mono
 flowchart TB
-  EXT1["«external»<br>대여소 장비·이용자 앱·관리자 앱"]
-  subgraph P["주 거점"]
-    GW["«server»<br>요청 접수 서버"]
-    PQ["«server»<br>처리 서버 묶음<br>(우선순위 대기열 1~3순위)"]
-    DB["«server»<br>기록 저장<br>(대여·반납 기록·할 일·장비 상태)"]
-  end
-  SB["«node»<br>예비 거점(그림 4-1)"]
-  EXT2["«external»<br>결제대행·푸시 알림"]
-  EXT1 -->|"대여·반납·조회 요청"| GW
-  EXT1 -->|"상태 응답(1분 주기)"| PQ
-  GW --> PQ
-  PQ --> DB
-  PQ -->|"매 건 동기화"| SB
-  PQ --> EXT2
-  class EXT1,GW,PQ,DB,SB,EXT2 node
+  APP["«external system»<br>이용자 앱·관리자 앱<br>{*}"]
+  DEV["«external device»<br>대여소 장비 4종<br>{각 75만 개}"]
+  LB["load balancer<br>{2대(Active 1대, Hot spare 1대)}"]
+  SV["처리 서버 묶음<br>{N+1대}<br>(우선순위 대기열 1~3순위)"]
+  DB["DB<br>{2대(Primary 1대, Replica 1대)}"]
+  PG["«external system»<br>결제대행·푸시 알림<br>{1}"]
+  APP -->|"[*] HTTPS [1]"| LB
+  DEV -->|"[*] HTTPS [1]"| LB
+  LB -->|"[1] HTTPS [*]"| SV
+  SV -->|"[*] TCP/IP [1]"| DB
+  SV -->|"[*] TCP/IP [*]"| DEV
+  SV -->|"[*] HTTPS [1]"| PG
+  class LB,SV,DB node
+  class APP,DEV,PG ext

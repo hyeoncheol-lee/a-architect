@@ -1,27 +1,29 @@
-flowchart TB
-  APP["«external»<br>이용자 앱·관리자 앱"]
-  DEV["«external»<br>대여소 장비"]
-  subgraph P["주 거점"]
-    GW["«server»<br>요청 접수 서버"]
-    MS["«server»<br>장비 상태 점검 서버"]
-    QS["«server»<br>조회·관제 서버<br>(현황 읽기 사본)"]
-    RS["«server»<br>대여·반납 처리 서버"]
-    RDB["«server»<br>대여·반납 기록 저장 서버<br>(확정 뒤 할 일 포함)"]
-    EDB["«server»<br>장비 상태 저장 서버"]
-    PW["«server»<br>후속 작업 처리 서버"]
-  end
-  SB["«node»<br>예비 거점(그림 4-1)"]
-  EXT2["«external»<br>결제대행·푸시 알림"]
-  APP --> GW
-  DEV --> GW
-  DEV -->|"상태 응답(1분 주기)"| MS
-  GW --> QS
-  GW --> RS
-  MS -.->|"사용 중지 판정"| RS
-  RS --> RDB
-  MS --> EDB
-  RDB -.-> QS
-  RDB -->|"할 일"| PW
-  RS -->|"매 건 동기화"| SB
-  PW --> EXT2
-  class APP,DEV,GW,RS,QS,MS,EDB,RDB,PW,SB,EXT2 node
+%% style: mono
+flowchart LR
+  APP["«external system»<br>이용자 앱·관리자 앱<br>{*}"]
+  RD["«external device»<br>인식 리더기<br>{75만 개}"]
+  LB["load balancer<br>{2대(Active 1대, Hot spare 1대)}"]
+  RS["대여·반납 처리 서버 묶음<br>{N+1대}"]
+  QS["조회·관제 서버 묶음<br>{N+1대}"]
+  MS["장비 상태 점검 서버 묶음<br>{N+1대}"]
+  PW["후속 작업 처리 서버 묶음<br>{N+1대}"]
+  RDB["대여·반납 DB<br>{2대(Primary 1대, Replica 1대)}"]
+  EDB["장비 상태 DB<br>{2대(Primary 1대, Replica 1대)}"]
+  DEV["«external device»<br>거치대 잠금장치·카메라·키오스크<br>{각 75만 개}"]
+  PG["«external system»<br>결제대행·푸시 알림<br>{1}"]
+  APP -->|"[*] HTTPS [1]"| LB
+  RD -->|"[*] HTTPS [1]"| LB
+  LB -->|"[1] HTTPS [*]"| RS
+  LB -->|"[1] HTTPS [*]"| QS
+  LB ~~~ MS
+  LB ~~~ PW
+  RS -->|"[*] TCP/IP [*]"| DEV
+  MS -->|"[*] TCP/IP [*]"| DEV
+  RS -->|"[*] [1]"| RDB
+  QS -->|"[*] [1]"| RDB
+  QS -->|"[*] [1]"| EDB
+  MS -->|"[*] [1]"| EDB
+  PW -->|"[*] [1]"| RDB
+  PW -->|"[*] HTTPS [1]"| PG
+  class LB,RS,QS,MS,PW,RDB,EDB node
+  class APP,RD,DEV,PG ext
