@@ -23,7 +23,7 @@ LK --> Q : 잠금 완료(1순위)
 Q -> PS : 잠금 완료
 activate PS
 PS -> DB : 반납 기록 + 확정 뒤 할 일을 한 번에 저장
-note right of DB : 장비 상태 쓰기와\n같은 저장소를 함께 쓴다
+note right of DB : 장비 상태 쓰기와\n같은 DB를 함께 쓴다
 PS -> SB : 반납 기록·할 일 동기화(매 건)
 SB --> PS : 저장했음
 PS -> KS : 반납 확정 표시 요청
