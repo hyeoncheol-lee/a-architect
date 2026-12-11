@@ -160,3 +160,6 @@ Sequence Diagram은 UML 표기(점선 lifeline, ref 프레임)를 지키기 위�
 - **가정은 2.3에만 둔다.** 별도의 가정 상세 문서를 만들지 않는다. 3장 이후에 실제로 쓰이는 가정만 최소한으로 적는다(제약이 많으면 평가에 불리하다). 장비·외부 시스템의 품질 수준은 2.1.2 EE List에 둔다.
 - ID 체계는 BG-xx, SF-xx, UC-xx, QA-xx, DD-xx를 쓴다. 모든 장에서 같은 ID와 명칭을 써야 한다.
 - 본문은 한국어로 쓰고, 용어는 양식의 영문 항목명을 그대로 쓴다(예: Stimulus, Response Measure).
+- **품질 속성과 tactic 이름은 교재 목록에 있는 것만 쓴다.**
+  - QA Type: Interim 피드백 99쪽 ISO/IEC 25010:2023 도표의 빨간 항목만 쓴다. 주특성 Performance Efficiency, Interaction capability, Reliability, Security, Safety. 부특성 Functional Correctness, Interoperability, Availability, Adaptability, Scalability, Installability, Modifiability, Testability(빨간 항목이 아닌 Time Behaviour, Capacity, Recoverability, Fault Tolerance 등은 쓰지 않는다). 정리: `study-docs/professor-materials/02-interim-report-feedback.md` 8.4.
+  - tactic: Design Concepts의 품질 속성별 tactic 목록(Availability는 p.46 도표)에 있는 이름만 쓴다. 정리: `study-docs/professor-materials/03-design-concepts.md` 4장. 목록에 없는 장치(예: 중재 서버)는 가장 가까운 tactic(예: Monitor)으로 묶어 설명한다.
