@@ -1,0 +1,11 @@
+%%{init: {"flowchart": {"nodeSpacing": 40, "rankSpacing": 40}}}%%
+%% style: mono
+flowchart LR
+  I1["I대여반납<br>대여요청(회원ID: String, 자전거ID: String): 대여결과<br>반납요청(자전거ID: String, 거치대ID: String): 반납결과<br>대여상태조회(회원ID: String): 대여상태"]
+  I2["I장비제어<br>잠금해제(거치대ID: String): boolean<br>잠금(거치대ID: String): boolean"]
+  I3["I기록<br>기록저장(기록: 대여반납기록): void<br>기록조회(회원ID: String, 기간: Period): 대여반납기록[]"]
+  E1["대여상태<br>대여중<br>반납완료<br>미반납"]
+  I1 ~~~ I2
+  I3 ~~~ E1
+  class I1,I2,I3 idef
+  class E1 enum

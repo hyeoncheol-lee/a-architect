@@ -1,0 +1,42 @@
+%% style: mono
+flowchart TB
+  subgraph LP["«layer» presentation"]
+    subgraph UI["대여·반납 화면"]
+      p_ui["r대여반납"]
+    end
+  end
+  subgraph LB["«layer» business logic"]
+    subgraph RM["대여·반납 관리"]
+      p_rm["p대여반납"]
+      p_rm_fee["r요금"]
+      p_rm_dev["r장비제어"]
+      p_rm_log["r기록"]
+    end
+    subgraph FEE["요금 계산"]
+      p_fee["p요금"]
+    end
+  end
+  subgraph LS["«layer» system access"]
+    subgraph GW["장비 연동 GW"]
+      p_gw["p장비제어"]
+      p_gw_out["r리더기[1..75만]"]
+    end
+  end
+  subgraph LD["«layer» data access"]
+    subgraph REC["대여·반납 기록 관리"]
+      p_rec["p기록"]
+    end
+  end
+  SRD[" "]
+  p_ui -->|"()I대여반납"| p_rm
+  p_rm_fee -->|"()I요금"| p_fee
+  p_rm_dev -->|"()I장비제어"| p_gw
+  p_rm_log -->|"()I기록"| p_rec
+  p_gw_out --- SRD
+  LP -.-> LB
+  LB -.-> LS
+  LB -.-> LD
+  class LP,LB,LS,LD layer
+  class UI,RM,FEE,GW,REC component
+  class p_ui,p_rm,p_rm_fee,p_rm_dev,p_rm_log,p_fee,p_gw,p_gw_out,p_rec port
+  class SRD socket

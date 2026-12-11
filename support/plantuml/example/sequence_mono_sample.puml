@@ -1,0 +1,29 @@
+@startuml sequence_mono_sample
+!include style.puml
+hide footbox
+participant ":인식 리더기" as RD
+box ":대여·반납 처리 서버"
+  participant ":장비 연동 GW" as GW
+  participant ":대여·반납 관리" as RM
+  participant ":요금 계산" as FEE
+end box
+box ":대여·반납 DB 서버"
+  participant ":대여·반납 기록 관리" as REC
+end box
+RD -> GW : 1.0 반납감지(거치대ID: String, 자전거ID: String)
+activate GW
+GW -> RM : 1.1 반납요청(자전거ID: String, 거치대ID: String): 반납결과
+activate RM
+RM -> FEE : 1.2 요금계산(대여시간: Duration): int
+activate FEE
+FEE --> RM : 1.3 :요금
+deactivate FEE
+RM -> REC : 1.4 기록저장(기록: 대여반납기록): void
+activate REC
+deactivate REC
+ref over RM, REC : 요금 결제 Behavior Model
+RM --> GW : 1.5 :반납결과
+deactivate RM
+GW ->> RD : 1.6 잠금(거치대ID: String)
+deactivate GW
+@enduml

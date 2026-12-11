@@ -1,45 +1,58 @@
-' 4·5장 그림 공통 모양. 각 원본 맨 앞에 !include style.puml
-' 2·3장 draw.io 그림과 같은 글꼴·색(머메이드 기본 테마: 노드 #ECECFF/#9370DB, 묶음 #ffffde/#aaaa33, 노트 #fff5ad)
+' 4·5장 그림 공통 모양(흑백). 각 원본 맨 앞에 !include style.puml
+' 흰 채움·검은 선, 글꼴은 맑은 고딕. 노드 구획(box)은 흰 바탕에 굵은 제목, ref 프레임·조건 프레임은 검은 선.
+' 예전 컬러 모양(머메이드 기본 색)이 필요하면 !include style_color.puml
 skinparam dpi 150
 skinparam shadowing false
+skinparam roundCorner 0
+skinparam monochrome true
 skinparam defaultFontName "Malgun Gothic"
 skinparam defaultFontSize 11
-skinparam ArrowColor #333333
+skinparam ArrowColor #000000
 skinparam ArrowFontSize 10
 skinparam componentStyle uml2
 skinparam component {
-  BackgroundColor #ECECFF
-  BorderColor #9370DB
+  BackgroundColor #ffffff
+  BorderColor #000000
 }
 skinparam interface {
   BackgroundColor #ffffff
-  BorderColor #333333
+  BorderColor #000000
 }
 skinparam node {
-  BackgroundColor #ffffde
-  BorderColor #aaaa33
+  BackgroundColor #ffffff
+  BorderColor #000000
 }
 skinparam artifact {
   BackgroundColor #ffffff
-  BorderColor #9370DB
+  BorderColor #000000
 }
 skinparam database {
-  BackgroundColor #ECECFF
-  BorderColor #9370DB
+  BackgroundColor #ffffff
+  BorderColor #000000
 }
 skinparam package {
   BackgroundColor #ffffff
-  BorderColor #666666
+  BorderColor #000000
 }
 skinparam sequence {
-  ParticipantBackgroundColor #ECECFF
-  ParticipantBorderColor #9370DB
-  LifeLineBorderColor #9370DB
-  BoxBackgroundColor #fafafa
-  BoxBorderColor #999999
-  GroupBorderColor #666666
+  ParticipantBackgroundColor #ffffff
+  ParticipantBorderColor #000000
+  ActorBackgroundColor #ffffff
+  ActorBorderColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #ffffff
+  BoxBackgroundColor #ffffff
+  BoxBorderColor #000000
+  BoxFontSize 14
+  BoxFontStyle bold
+  GroupBorderColor #000000
+  GroupBackgroundColor #ffffff
+  ReferenceBorderColor #000000
+  ReferenceBackgroundColor #ffffff
+  ReferenceHeaderBackgroundColor #ffffff
+  DividerBackgroundColor #ffffff
 }
 skinparam note {
-  BackgroundColor #fff5ad
-  BorderColor #aaaa33
+  BackgroundColor #ffffff
+  BorderColor #000000
 }

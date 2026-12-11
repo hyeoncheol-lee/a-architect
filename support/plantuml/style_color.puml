@@ -1,0 +1,45 @@
+' 머메이드 기본 색 모양(예전 기본값). 컬러로 그릴 때만 !include style_color.puml
+' 노드 #ECECFF/#9370DB, 묶음 #ffffde/#aaaa33, 노트 #fff5ad
+skinparam dpi 150
+skinparam shadowing false
+skinparam defaultFontName "Malgun Gothic"
+skinparam defaultFontSize 11
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 10
+skinparam componentStyle uml2
+skinparam component {
+  BackgroundColor #ECECFF
+  BorderColor #9370DB
+}
+skinparam interface {
+  BackgroundColor #ffffff
+  BorderColor #333333
+}
+skinparam node {
+  BackgroundColor #ffffde
+  BorderColor #aaaa33
+}
+skinparam artifact {
+  BackgroundColor #ffffff
+  BorderColor #9370DB
+}
+skinparam database {
+  BackgroundColor #ECECFF
+  BorderColor #9370DB
+}
+skinparam package {
+  BackgroundColor #ffffff
+  BorderColor #666666
+}
+skinparam sequence {
+  ParticipantBackgroundColor #ECECFF
+  ParticipantBorderColor #9370DB
+  LifeLineBorderColor #9370DB
+  BoxBackgroundColor #fafafa
+  BoxBorderColor #999999
+  GroupBorderColor #666666
+}
+skinparam note {
+  BackgroundColor #fff5ad
+  BorderColor #aaaa33
+}

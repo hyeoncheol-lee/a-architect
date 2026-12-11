@@ -204,6 +204,28 @@ node tools/render_drawio_png.js example/out example/out/png drawio/src/main/weba
   - 도형을 한 줄에 많이 늘어놓지 않습니다.
   - `rankSpacing`으로 열 간격을 줄입니다.
 
+### 3.4.1.3 4·5장 흑백 표기 (추가)
+
+4·5장 그림(Structure View, 인터페이스 정의, Deployment View)은 흑백으로 그린다. 원본 첫 줄 근처에 `%% style: mono` 한 줄을 넣으면 켜진다(머메이드에게는 주석이다). 이 줄이 없는 원본(2·3장 그림, 지금까지의 4장 그림)은 결과가 바뀌지 않는다.
+
+| 표기 | 뜻 | 예 |
+| --- | --- | --- |
+| `%% style: mono` | 흰 채움·검은 선, 열린 화살촉, 이름 줄 굵게, 3D 노드에 이름 칸 가로줄 | 첫 줄 |
+| `{…}` 마지막 줄 | node·exenv·ext 라벨(또는 node subgraph 제목) 이름 아래 오른쪽 맞춤 | `AS["대여·반납 처리 서버<br>{N+1대}"]` |
+| `class X exenv` (노드) | 안이 빈 «executionEnvironment» 3D 상자. 의존은 `A -.-> B` | `JV["«executionEnvironment»<br>Java 런타임"]` |
+| `class X ext` | 바깥 요소(연회색 사각형) | `RD["«external device»<br>인식 리더기<br>{75만 개}"]` |
+| `class X idef` / `enum` | «interface»(operation 목록) / «enumeration» 상자. 첫 줄 이름, 나머지 줄 내용. 앞에 `+`가 없으면 붙인다 | `I1["I기록<br>기록저장(기록: 대여반납기록): void"]` |
+| port 라벨 | 포트 이름·multiplicity를 포트 바깥에 쓴다 | `p1["r리더기[1..75만]"]` |
+| `class X socket` | 요구 인터페이스(반원). port 하나에 이어 둔다 | `p_out --- S1` |
+| `L1 -.-> L2` (layer끼리) | layer 의존 점선. 오른쪽 끝에서 40 안쪽, 탭 아래 몸통에 닿는다 | |
+
+- 흑백 그림의 맞물림(`"()이름"`)은 포트를 상대 쪽에 가까운 칸에 두고, 공을 제공 포트 바깥에 둔 뒤, 컴포넌트·layer 탭·앞서 그린 공과 선·포트 이름을 피해 직각으로 잇는다.
+- 선 양 끝 multiplicity(`"[*] HTTPS [1]"`)는 선 끝 바로 옆에 쓴다.
+- 인터페이스 상자만 늘어놓을 때는 `A ~~~ B`로 줄·열을 정하고, `%%{init: {"flowchart": {"nodeSpacing": 40, "rankSpacing": 40}}}%%`로 간격을 줄인다.
+- 예제: `example/structure_strict_sample.mmd`, `example/interface_def_sample.mmd`, `example/deployment_mono_sample.mmd`(결과는 `example/out/png/`).
+- Sequence Diagram은 `support/plantuml/style.puml`이 흑백이다(예전 컬러 모양은 `style_color.puml`). 예제 `support/plantuml/example/sequence_mono_sample.puml`.
+- 한계: 배치는 여전히 머메이드가 정한다. 맞물림 선이 컴포넌트를 피할 길이 없으면 가장 적게 지나가는 길을 고르므로, 그럴 때는 머메이드 원본의 선언 순서를 바꿔 배치를 바꾼다.
+
 ### 3.4.2 환경 준비 (추가)
 `source tools/setup_env.sh`를 실행하면 다음을 준비합니다.
 - draw.io 뷰어 스크립트를 `.cache/`에 받습니다. git에는 올리지 않습니다.
