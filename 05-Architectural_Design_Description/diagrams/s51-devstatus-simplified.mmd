@@ -1,0 +1,66 @@
+%% style: mono
+flowchart TB
+  I1((I점검주기))
+  subgraph L1["«layer» system interaction"]
+    subgraph FC["점검 주기 Front Controller"]
+      fc_i1["​​​​​​"]
+      fc_r1["​​​​​​"]
+      fc_m["​​​​​​"]
+    end
+  end
+  subgraph L2["«layer» business logic"]
+    subgraph CHK["상태 점검"]
+      chk_p["​​​​​​"]
+      chk_j["​​​​​​"]
+      chk_g["​​​​​​"]
+      chk_m["​​​​​​"]
+    end
+    subgraph JDG["고장 판정"]
+      jdg_p["​​​​​​"]
+      jdg_m["​​​​​​"]
+      jdg_d["​​​​​​"]
+    end
+  end
+  subgraph L3["«layer» system access"]
+    subgraph DGW["장비 연동 Gateway"]
+      dgw_p["​​​​​​"]
+      dgw_o["​​​​​​"]
+    end
+  end
+  subgraph L5["«layer» «sidecar» shared data access"]
+    subgraph MEM["장비 상태 관리"]
+      mem_p1["​​​​​​​​"]
+      mem_p2["​​​​​​​​"]
+      mem_p3["​​​​​​​​"]
+      mem_o["​​​​​​​​"]
+    end
+  end
+  subgraph L4["«layer» data access"]
+    subgraph REC["사용 중지 기록 관리"]
+      rec_p["​​​​​​"]
+      rec_o["​​​​​​"]
+    end
+  end
+  S1[" "]
+  S2[" "]
+  S3[" "]
+  I1 --- fc_i1
+  fc_r1 -->|"()I상태점검"| chk_p
+  chk_j -->|"()I고장판정"| jdg_p
+  chk_g -->|"()I장비상태"| dgw_p
+  fc_m -->|"()I장비상태기록"| mem_p1
+  chk_m -->|"()I장비상태기록"| mem_p2
+  jdg_m -->|"()I장비상태기록"| mem_p3
+  jdg_d -->|"()I사용중지기록"| rec_p
+  dgw_o --- S1
+  mem_o --- S2
+  rec_o --- S3
+  L1 -.-> L2
+  L2 -.-> L3
+  L2 -.-> L5
+  L2 -.-> L4
+  class L1,L2,L3,L5,L4 layer
+  class FC,CHK,JDG,DGW,MEM,REC component
+  class fc_i1,fc_r1,fc_m,chk_p,chk_j,chk_g,chk_m,jdg_p,jdg_m,jdg_d,dgw_p,dgw_o,mem_p1,mem_p2,mem_p3,mem_o,rec_p,rec_o port
+  class I1 iface
+  class S1,S2,S3 socket
