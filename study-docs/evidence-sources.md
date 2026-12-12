@@ -112,3 +112,11 @@
 | R2 | 같은 리전 안 가용 영역(AZ) 사이 왕복 2ms 미만 | [Microsoft 한국](https://news.microsoft.com/ko-kr/?p=34352) | 참고(공통 기반 DB 동기 복제 「수 ms」) |
 | R3 | AWS 국내 리전은 서울 하나(AZ 4개). 다른 리전은 일본(국외 이전 문제) | [AWS 블로그](https://aws.amazon.com/blogs/aws/now-open-fourth-availability-zone-in-the-aws-asia-pacific-seoul-region) | 4.1 「국내의 서로 다른 두 리전」 조건 |
 | R4 | 광섬유 지연 약 5µs/km(편도) → 100km당 왕복 약 1ms. 서울-부산 약 400km → 약 4ms + 장비 지연 | 계산 | R1 검산 |
+
+## 13. 메모리 저장소 한 대의 쓰기 처리량 (12-12, 4.4 CDA-2 근거, 웹 검색 요약)
+| 항목 | 내용 | 출처 | 사용 |
+|---|---|---|---|
+| M1 | Redis 공식 redis-benchmark 예시: 단일 인스턴스 SET 약 18만 건/초(파이프라인 없음). 파이프라인 16이면 약 154만 건/초 | [Redis benchmark](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/benchmarks/) | 4.4 CDA-2 「초당 약 7만~18만 건」 상한 |
+| M2 | DigitalOcean 기본 설정 `redis-benchmark -q`: SET 약 7.2만 건/초, 파이프라인 8이면 약 65만 건/초 | [DigitalOcean](https://www.digitalocean.com/community/tutorials/how-to-perform-redis-benchmark-tests) | 4.4 CDA-2 하한 |
+| M3 | Arm 클라우드 인스턴스 `-t set -c 50`: 약 15만 건/초 | [Arm Learning Path](https://learn.arm.com/learning-paths/servers-and-cloud-computing/redis-data-searching/benchmarking/) | 참고 |
+| 판단 | 하드웨어마다 다르지만 파이프라인 없이도 초당 5만 건 쓰기를 한 대가 받음. 매 건 디스크 확정을 하지 않으므로 W1·W4·W5(DB 매 건 확정 수천~2만여 건)와 차이가 남 | | |
