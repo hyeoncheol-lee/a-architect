@@ -8,6 +8,7 @@ spec:
   sockets= [(id, port, y)]           노드 밖 상대에 대한 요구 인터페이스(반원)
   edges  = [(요구 port, 제공 port, 인터페이스)]
   ldeps  = [(layer, layer)]
+  mult   = {comp: '{…}'}               Strict판에만 쓰는 컴포넌트 multiplicity
 """
 import sys, importlib.util
 
@@ -24,6 +25,8 @@ def build(sp, strict):
         for cid, (name, lay, *_r) in C.items():
             if lay != lid:
                 continue
+            if strict and cid in sp.get('mult', {}):  # Strict: 컴포넌트 multiplicity
+                name = f'{name}<br>{sp["mult"][cid]}'
             o.append(f'    subgraph {cid}["{name}"]')
             for pid, comp, side, at, lab in sp['ports']:
                 if comp == cid:

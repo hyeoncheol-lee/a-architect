@@ -3,9 +3,9 @@ flowchart TB
   I1((I점검주기))
   subgraph L1["«layer» system interaction"]
     subgraph FC["점검 주기 Front Controller"]
-      fc_i1["p점검주기: I점검주기"]
-      fc_r1["r상태점검"]
-      fc_m["r장비상태기록"]
+      fc_i["p점검주기: I점검주기"]
+      fc_chk["r상태점검"]
+      fc_mem["r장비상태기록"]
     end
   end
   subgraph L2["«layer» business logic"]
@@ -29,9 +29,9 @@ flowchart TB
   end
   subgraph L5["«layer» «sidecar» shared data access"]
     subgraph MEM["장비 상태 관리"]
-      mem_p1["p장비상태기록: I장비상태기록"]
-      mem_p2["p장비상태기록: I장비상태기록"]
-      mem_p3["p장비상태기록: I장비상태기록"]
+      mem_1["p장비상태기록: I장비상태기록"]
+      mem_2["p장비상태기록: I장비상태기록"]
+      mem_3["p장비상태기록: I장비상태기록"]
       mem_o["«TCP» r메모리저장소[1]"]
     end
   end
@@ -44,14 +44,14 @@ flowchart TB
   S1[" "]
   S2[" "]
   S3[" "]
-  I1 --- fc_i1
-  fc_r1 -->|"()I상태점검"| chk_p
-  chk_j -->|"()I고장판정"| jdg_p
-  chk_g -->|"()I장비상태"| dgw_p
-  fc_m -->|"()I장비상태기록"| mem_p1
-  chk_m -->|"()I장비상태기록"| mem_p2
-  jdg_m -->|"()I장비상태기록"| mem_p3
-  jdg_d -->|"()I사용중지기록"| rec_p
+  I1 --- fc_i
+  fc_chk -->|"(-)I상태점검"| chk_p
+  chk_j -->|"(-)I고장판정"| jdg_p
+  chk_g -->|"(-)I장비상태"| dgw_p
+  fc_mem -->|"(-)I장비상태기록"| mem_3
+  chk_m -->|"(-)I장비상태기록"| mem_1
+  jdg_m -->|"(-)I장비상태기록"| mem_2
+  jdg_d -->|"(-)I사용중지기록"| rec_p
   dgw_o --- S1
   mem_o --- S2
   rec_o --- S3
@@ -61,6 +61,39 @@ flowchart TB
   L2 -.-> L4
   class L1,L2,L3,L5,L4 layer
   class FC,CHK,JDG,DGW,MEM,REC component
-  class fc_i1,fc_r1,fc_m,chk_p,chk_j,chk_g,chk_m,jdg_p,jdg_m,jdg_d,dgw_p,dgw_o,mem_p1,mem_p2,mem_p3,mem_o,rec_p,rec_o port
+  class fc_i,fc_chk,fc_mem,chk_p,chk_j,chk_g,chk_m,jdg_p,jdg_m,jdg_d,dgw_p,dgw_o,mem_1,mem_2,mem_3,mem_o,rec_p,rec_o port
   class I1 iface
   class S1,S2,S3 socket
+%% geo L1: 0 3 49 8
+%% geo L2: 0 14 49 9
+%% geo L3: 0 28 10 8
+%% geo L5: 11 28 27 8
+%% geo L4: 39 28 10 8
+%% geo FC: 2 3 32 2
+%% geo CHK: 3 4 7 2
+%% geo JDG: 16 4 8 2
+%% geo DGW: 1 4 7 2
+%% geo MEM: 1 4 22 2
+%% geo REC: 1 4 8 2
+%% port fc_i: top @8
+%% port fc_chk: bottom @4
+%% port fc_mem: bottom @30
+%% port chk_p: top @3
+%% port chk_j: right @1
+%% port chk_g: bottom @2
+%% port chk_m: bottom @5
+%% port jdg_p: left @1
+%% port jdg_m: bottom @2
+%% port jdg_d: bottom @6
+%% port dgw_p: top @6
+%% port dgw_o: bottom @3
+%% port mem_1: top @8
+%% port mem_2: top @14
+%% port mem_3: top @20
+%% port mem_o: bottom @10
+%% port rec_p: top @2
+%% port rec_o: bottom @4
+%% geo I1: 10 1
+%% geo S1: 4 38
+%% geo S2: 22 38
+%% geo S3: 44 38

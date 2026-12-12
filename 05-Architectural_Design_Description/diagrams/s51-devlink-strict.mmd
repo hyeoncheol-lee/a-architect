@@ -1,0 +1,119 @@
+%% style: mono
+flowchart TB
+  I1((I잠금장치))
+  I2((I안내표시))
+  I3((I촬영))
+  I4((I장비상태))
+  I5((I리더기))
+  subgraph L1["«layer» system interaction"]
+    subgraph FC["장비 연동 Front Controller"]
+      fc_i1["«REST» p잠금장치: I잠금장치"]
+      fc_i2["«REST» p안내표시: I안내표시"]
+      fc_i3["«REST» p촬영: I촬영"]
+      fc_i4["«REST» p장비상태: I장비상태"]
+      fc_i5["«socket» p리더기: I리더기"]
+      fc_sel["r장비명령"]
+      fc_tag["r리더기보고"]
+    end
+  end
+  subgraph L2["«layer» business logic"]
+    subgraph SEL["변환 모듈 선택"]
+      sel_p["p장비명령: I장비명령"]
+      sel_mod["r모델명령"]
+      sel_reg["r장비등록정보"]
+    end
+    subgraph TAG["태그 보고 전달"]
+      tag_p["p리더기보고: I리더기보고"]
+      tag_mod["r모델명령"]
+      tag_reg["r장비등록정보"]
+      tag_gw["r태그보고"]
+    end
+  end
+  subgraph L6["«layer» device access"]
+    subgraph MOD["모델별 변환 모듈<br>{모델 수}"]
+      mod_1["p모델명령: I모델명령"]
+      mod_2["p모델명령: I모델명령"]
+      mod_o["«socket» r장비[1..300만]"]
+    end
+  end
+  subgraph L4["«layer» data access"]
+    subgraph REG["장비 등록 정보 관리"]
+      reg_1["p장비등록정보: I장비등록정보"]
+      reg_2["p장비등록정보: I장비등록정보"]
+      reg_o["«SQL» rDB[1]"]
+    end
+  end
+  subgraph L3["«layer» system access"]
+    subgraph RGW["대여·반납 Gateway"]
+      rgw_p["p태그보고: I태그보고"]
+      rgw_o["«REST» r대여반납[1]"]
+    end
+  end
+  S1[" "]
+  S2[" "]
+  S3[" "]
+  I1 --- fc_i1
+  I2 --- fc_i2
+  I3 --- fc_i3
+  I4 --- fc_i4
+  I5 --- fc_i5
+  fc_sel -->|"(-)I장비명령"| sel_p
+  fc_tag -->|"(-)I리더기보고"| tag_p
+  sel_mod -->|"(-)I모델명령"| mod_1
+  tag_mod -->|"(-)I모델명령"| mod_2
+  sel_reg -->|"(-)I장비등록정보"| reg_1
+  tag_reg -->|"(-)I장비등록정보"| reg_2
+  tag_gw -->|"(-)I태그보고"| rgw_p
+  mod_o --- S1
+  reg_o --- S2
+  rgw_o --- S3
+  L1 -.-> L2
+  L2 -.-> L6
+  L2 -.-> L4
+  L2 -.-> L3
+  class L1,L2,L6,L4,L3 layer
+  class FC,SEL,TAG,MOD,REG,RGW component
+  class fc_i1,fc_i2,fc_i3,fc_i4,fc_i5,fc_sel,fc_tag,sel_p,sel_mod,sel_reg,tag_p,tag_mod,tag_reg,tag_gw,mod_1,mod_2,mod_o,reg_1,reg_2,reg_o,rgw_p,rgw_o port
+  class I1,I2,I3,I4,I5 iface
+  class S1,S2,S3 socket
+%% geo L1: 0 3 44 8
+%% geo L2: 0 14 44 9
+%% geo L6: 0 28 14 8
+%% geo L4: 15 28 18 8
+%% geo L3: 34 28 10 8
+%% geo FC: 2 3 34 2
+%% geo SEL: 3 4 10 2
+%% geo TAG: 20 4 11 2
+%% geo MOD: 1 4 12 2
+%% geo REG: 1 4 16 2
+%% geo RGW: 1 4 8 2
+%% port fc_i1: top @2
+%% port fc_i2: top @9
+%% port fc_i3: top @16
+%% port fc_i4: top @23
+%% port fc_i5: top @30
+%% port fc_sel: bottom @6
+%% port fc_tag: bottom @22
+%% port sel_p: top @5
+%% port sel_mod: bottom @3
+%% port sel_reg: bottom @8
+%% port tag_p: top @4
+%% port tag_mod: bottom @1
+%% port tag_reg: bottom @5
+%% port tag_gw: bottom @9
+%% port mod_1: top @5
+%% port mod_2: top @9
+%% port mod_o: bottom @3
+%% port reg_1: top @2
+%% port reg_2: top @9
+%% port reg_o: bottom @6
+%% port rgw_p: top @2
+%% port rgw_o: bottom @4
+%% geo I1: 4 1
+%% geo I2: 11 1
+%% geo I3: 18 1
+%% geo I4: 25 1
+%% geo I5: 32 1
+%% geo S1: 4 38
+%% geo S2: 22 38
+%% geo S3: 39 38
