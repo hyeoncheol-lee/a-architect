@@ -81,7 +81,7 @@ Sequence Diagram은 UML 표기(점선 lifeline, ref 프레임)를 지키기 위�
   - `«System»` 상자에는 `class SYS hub`를 붙여 선이 곧게 나가게 한다. 그림은 좌→우(`flowchart LR`)로 그린다.
 - **모든 그림에는 범례를 단다.** md에서 그림 캡션 바로 아래에 `**범례**: 기호 = 의미, …` 한 줄을 둔다(docx에도 그대로 들어간다).
 - 색은 기본 테마 하나로 통일한다. 강조색은 이유가 있을 때만 쓰고, 그 의미를 범례에 적는다.
-- 그림은 본문 폭(약 16cm)에 맞춰 줄어든다. 글자가 6pt보다 작아지지 않도록 가로 폭을 좁게 그린다.
+- 그림은 본문 폭(약 16cm)에 맞춰 줄어든다. 글자가 6pt보다 작아지지 않도록 가로 폭을 좁게 그린다(2~4장 그림). **5장 그림은 예외**(아래 「4·5장 그림 기준」).
 - Component 구조도·Deployment 배치도: `class <id> <이름>`으로 모양을 지정한다(표기는 `support/diagrams/tools/mmd2drawio.py` 머리말, 예제는 `support/diagrams/example/{structure,deployment}_sample.mmd`).
   - subgraph: `node`(3D 노드), `exenv`(«executionEnvironment»), `component`(포트를 담는 상자), `layer`(«layer» 패키지)
   - 노드: `node`, `component`, `artifact`, `port`(component subgraph 안에 둔다), `iface`(제공 인터페이스 ball)
@@ -111,7 +111,8 @@ Sequence Diagram은 UML 표기(점선 lifeline, ref 프레임)를 지키기 위�
   - 5.3 Deployment View: 노드 이름이 역할을 나타낸다. 이름 아래 `{대수(역할)}`, 역할은 Primary·Replica, Active·Hot spare·Warm spare·Cold spare 용어(예: `{2대(Active 1대, Hot spare 1대)}`, `{N+1대}`). 노드 안에는 «executionEnvironment»만(제품명 대신 종류 이름: Linux, Java 런타임, RDBMS, **프로토콜과 맞게**: HTTP를 받으면 웹 서버)과 점선 의존. Communication Path 화살표는 **먼저 보내는 쪽(Client) → 받는 쪽(Server)**, 프로토콜과 끝 multiplicity. 상대가 N개면 보낼 상대를 정하는 장치(load balancer 등)를 둔다. 외부 요소는 회색 «external system»/«external device» 상자에 `{75만 개}`.
 - **4장 DD 그림도 5장 기준 그대로** 그린다. Approach마다 그 설계가 가장 잘 보이는 View(Structure·Behavior·Deployment)만, 필요한 만큼 그린다. 다만 4장 Sequence는 아직 컴포넌트가 없으므로 **서버(노드) 단위 lifeline**으로 그리고 DB도 lifeline으로 둔다. 번호·반환 점선·노드 구획·ref·alt 같은 표기 형식은 5장과 같게 한다.
 - 4·5장 그림은 **흑백**(흰 바탕·검은 선, 외부 요소 연회색)으로 그린다. 강조색은 이유가 있을 때만 쓰고 범례에 적는다.
-- 범례 한 줄, 6pt 이상 글자, 40 격자·겹침 점검 0은 그대로 지킨다.
+- 범례 한 줄, 40 격자·겹침 점검 0은 그대로 지킨다. 6pt 이상 글자는 4장 그림까지만 지킨다.
+- **5장 그림의 글자 크기**: 원본 그림 파일(PNG·drawio)을 따로 제출하므로 Word에서의 6pt는 강한 제약으로 두지 않는다. 구조(layer·의존)가 자연스럽게 보이는 배치를 우선하고 억지로 접지 않는다. Word에서는 컴포넌트·노드 이름이 대략 알아볼 정도(4~5pt)면 되고, port 이름·multiplicity 같은 세부는 원본 파일로 읽는다.
 
 ## 규칙 4. 진행한 모든 사항을 `logs/`에 기록한다
 
