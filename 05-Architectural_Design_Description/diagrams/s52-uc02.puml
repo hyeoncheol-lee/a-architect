@@ -1,0 +1,49 @@
+@startuml s52-uc02
+!include style.puml
+hide footbox
+actor ":이용자 앱" as UA
+box ":대여·반납 서버" #ffffff
+  participant ":대여·반납\nFront Controller" as FC
+  participant ":대여 처리" as RP
+  participant ":요금 결제" as PAY
+  participant ":대여·반납\n기록 관리" as REC
+  participant ":장비 연동\nGateway" as DGW
+end box
+UA -> FC : 1.0 대여요청(회원ID: ID, 자전거ID: ID, 요청ID: ID)
+activate FC
+FC -> RP : 1.1 대여(회원ID, 자전거ID, 요청ID)
+activate RP
+RP -> REC : 1.2 요청결과조회(요청ID)
+REC --> RP : 1.3 :처리결과
+alt A6 같은 요청을 이미 처리함
+  note right of RP : 처음 결과를 그대로 돌려준다
+else 처음 받은 요청
+  RP -> REC : 1.4 미결제요금조회(회원ID)
+  REC --> RP : 1.5 :결제건[*]
+  opt A4 미결제 요금 있음
+    ref over RP, PAY : UC-03 미결제 요금 결제
+  end
+  RP -> REC : 1.6 대여확보(회원ID, 자전거ID)
+  REC --> RP : 1.7 :확보결과
+  alt A2·A3·A5 대여할 수 없음
+    note right of RP : 거절 사유를 대여결과에 담는다
+  else 확보됨
+    RP -> DGW : 1.8 해제(거치대ID)
+    activate DGW
+    ref over DGW : 장비 명령 실행
+    DGW --> RP : 1.9 :잠금결과
+    deactivate DGW
+    alt E1 해제 실패·무응답 3초
+      RP -> REC : 1.10 대여확보취소(대여ID)
+      REC --> RP : 1.11 :결과
+    else 해제 완료
+      RP -> REC : 1.12 대여시작기록(대여ID)
+      REC --> RP : 1.13 :결과
+    end
+  end
+end
+RP --> FC : 1.14 :대여결과
+deactivate RP
+FC --> UA : 1.15 :대여결과
+deactivate FC
+@enduml
