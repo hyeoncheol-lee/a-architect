@@ -1,0 +1,27 @@
+SLUG='s51-rental'
+SPEC=dict(
+ ifaces=[('I1','I대여반납요청','fc_i1'),('I2','I원격잠금요청','fc_i2'),('I3','I태그보고','fc_i3'),('I4','I예약만료','fc_i4')],
+ layers=[('L1','system interaction',['FC']),
+         ('L2','business logic',['RV','RT','RN','RL','PAY','PST']),
+         ('L3','system access',['PGW','DGW']),
+         ('L4','data access',['REC'])],
+ comps={
+  'FC':('대여·반납 Front Controller',[('fc_r2','r예약'),('fc_r1','r대여'),('fc_i1','«REST» p대여반납요청: I대여반납요청'),('fc_i2','«REST» p원격잠금요청: I원격잠금요청'),('fc_i3','«REST» p태그보고: I태그보고'),('fc_i4','p예약만료: I예약만료'),('fc_r3','r결제'),('fc_r4','r반납'),('fc_r5','r원격잠금'),('fc_rd','r기록')]),
+  'RV':('예약 처리',[('rv_p','p예약: I예약'),('rv_pay','r결제'),('rv_db','r기록')]),
+  'RT':('대여 처리',[('rt_p','p대여: I대여'),('rt_pay','r결제'),('rt_lk','r잠금장치'),('rt_db','r기록')]),
+  'RN':('반납 처리',[('rn_p','p반납: I반납'),('rn_lk','r잠금장치'),('rn_dp','r안내표시'),('rn_db','r기록')]),
+  'RL':('원격 잠금 제어',[('rl_p','p원격잠금: I원격잠금'),('rl_lk','r잠금장치'),('rl_db','r기록')]),
+  'PAY':('요금 결제',[('pay_p1','p결제: I결제'),('pay_p2','p결제: I결제'),('pay_p3','p결제: I결제'),('pay_st','r결제대행상태'),('pay_gw','r결제승인'),('pay_db','r기록')]),
+  'PST':('결제대행 상태 관리',[('pst_p','p결제대행상태: I결제대행상태'),('pst_db','r기록')]),
+  'PGW':('결제대행 Gateway',[('pgw_p','p결제승인: I결제승인'),('pgw_o','«REST» r결제대행[1..*]')]),
+  'DGW':('장비 연동 Gateway',[('dgw_lk1','p잠금장치: I잠금장치'),('dgw_lk2','p잠금장치: I잠금장치'),('dgw_lk3','p잠금장치: I잠금장치'),('dgw_dp','p안내표시: I안내표시'),('dgw_o','«REST» r장비연동[1]')]),
+  'REC':('대여·반납 기록 관리',[('rec_p1','p기록: I대여반납기록'),('rec_p2','p기록: I대여반납기록'),('rec_p3','p기록: I대여반납기록'),('rec_p4','p기록: I대여반납기록'),('rec_p5','p기록: I대여반납기록'),('rec_p6','p기록: I대여반납기록'),('rec_p7','p기록: I대여반납기록'),('rec_o','«SQL» rDB[1]')]),
+ },
+ sockets=[('S1','pgw_o'),('S2','dgw_o'),('S3','rec_o')],
+ edges=[('fc_r2','rv_p','I예약'),('fc_r1','rt_p','I대여'),('fc_r4','rn_p','I반납'),('fc_r5','rl_p','I원격잠금'),('fc_r3','pay_p2','I결제'),
+  ('rv_pay','pay_p1','I결제'),('rt_pay','pay_p3','I결제'),('pay_st','pst_p','I결제대행상태'),('pay_gw','pgw_p','I결제승인'),
+  ('rt_lk','dgw_lk1','I잠금장치'),('rn_lk','dgw_lk2','I잠금장치'),('rn_dp','dgw_dp','I안내표시'),('rl_lk','dgw_lk3','I잠금장치'),
+  ('fc_rd','rec_p1','I대여반납기록'),('rv_db','rec_p2','I대여반납기록'),('rt_db','rec_p3','I대여반납기록'),('rn_db','rec_p6','I대여반납기록'),('rl_db','rec_p7','I대여반납기록'),('pay_db','rec_p4','I대여반납기록'),('pst_db','rec_p5','I대여반납기록')],
+ ldeps=[('L1','L2'),('L2','L3'),('L2','L4')],
+ zw={'FC':10,'REC':14,'DGW':8,'PAY':6},
+)

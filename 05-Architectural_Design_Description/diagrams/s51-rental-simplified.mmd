@@ -1,0 +1,120 @@
+%% style: mono
+%%{init: {"flowchart": {"defaultRenderer": "elk"}}}%%
+flowchart TB
+  I1((I대여반납요청))
+  I2((I원격잠금요청))
+  I3((I태그보고))
+  I4((I예약만료))
+  subgraph L1["«layer» system interaction"]
+    subgraph FC["대여·반납 Front Controller"]
+      fc_r2["​​​​​​​​​​"]
+      fc_r1["​​​​​​​​​​"]
+      fc_i1["​​​​​​​​​​"]
+      fc_i2["​​​​​​​​​​"]
+      fc_i3["​​​​​​​​​​"]
+      fc_i4["​​​​​​​​​​"]
+      fc_r3["​​​​​​​​​​"]
+      fc_r4["​​​​​​​​​​"]
+      fc_r5["​​​​​​​​​​"]
+      fc_rd["​​​​​​​​​​"]
+    end
+  end
+  subgraph L2["«layer» business logic"]
+    subgraph RV["예약 처리"]
+      rv_p["​​​​​​"]
+      rv_pay["​​​​​​"]
+      rv_db["​​​​​​"]
+    end
+    subgraph RT["대여 처리"]
+      rt_p["​​​​​​"]
+      rt_pay["​​​​​​"]
+      rt_lk["​​​​​​"]
+      rt_db["​​​​​​"]
+    end
+    subgraph RN["반납 처리"]
+      rn_p["​​​​​​"]
+      rn_lk["​​​​​​"]
+      rn_dp["​​​​​​"]
+      rn_db["​​​​​​"]
+    end
+    subgraph RL["원격 잠금 제어"]
+      rl_p["​​​​​​"]
+      rl_lk["​​​​​​"]
+      rl_db["​​​​​​"]
+    end
+    subgraph PAY["요금 결제"]
+      pay_p1["​​​​​​"]
+      pay_p2["​​​​​​"]
+      pay_p3["​​​​​​"]
+      pay_st["​​​​​​"]
+      pay_gw["​​​​​​"]
+      pay_db["​​​​​​"]
+    end
+    subgraph PST["결제대행 상태 관리"]
+      pst_p["​​​​​​"]
+      pst_db["​​​​​​"]
+    end
+  end
+  subgraph L3["«layer» system access"]
+    subgraph PGW["결제대행 Gateway"]
+      pgw_p["​​​​​​"]
+      pgw_o["​​​​​​"]
+    end
+    subgraph DGW["장비 연동 Gateway"]
+      dgw_lk1["​​​​​​​​"]
+      dgw_lk2["​​​​​​​​"]
+      dgw_lk3["​​​​​​​​"]
+      dgw_dp["​​​​​​​​"]
+      dgw_o["​​​​​​​​"]
+    end
+  end
+  subgraph L4["«layer» data access"]
+    subgraph REC["대여·반납 기록 관리"]
+      rec_p1["​​​​​​​​​​​​​​"]
+      rec_p2["​​​​​​​​​​​​​​"]
+      rec_p3["​​​​​​​​​​​​​​"]
+      rec_p4["​​​​​​​​​​​​​​"]
+      rec_p5["​​​​​​​​​​​​​​"]
+      rec_p6["​​​​​​​​​​​​​​"]
+      rec_p7["​​​​​​​​​​​​​​"]
+      rec_o["​​​​​​​​​​​​​​"]
+    end
+  end
+  S1[" "]
+  S2[" "]
+  S3[" "]
+  I1 --- fc_i1
+  I2 --- fc_i2
+  I3 --- fc_i3
+  I4 --- fc_i4
+  fc_r2 -->|"()I예약"| rv_p
+  fc_r1 -->|"()I대여"| rt_p
+  fc_r4 -->|"()I반납"| rn_p
+  fc_r5 -->|"()I원격잠금"| rl_p
+  fc_r3 -->|"()I결제"| pay_p2
+  rv_pay -->|"()I결제"| pay_p1
+  rt_pay -->|"()I결제"| pay_p3
+  pay_st -->|"()I결제대행상태"| pst_p
+  pay_gw -->|"()I결제승인"| pgw_p
+  rt_lk -->|"()I잠금장치"| dgw_lk1
+  rn_lk -->|"()I잠금장치"| dgw_lk2
+  rn_dp -->|"()I안내표시"| dgw_dp
+  rl_lk -->|"()I잠금장치"| dgw_lk3
+  fc_rd -->|"()I대여반납기록"| rec_p1
+  rv_db -->|"()I대여반납기록"| rec_p2
+  rt_db -->|"()I대여반납기록"| rec_p3
+  rn_db -->|"()I대여반납기록"| rec_p6
+  rl_db -->|"()I대여반납기록"| rec_p7
+  pay_db -->|"()I대여반납기록"| rec_p4
+  pst_db -->|"()I대여반납기록"| rec_p5
+  pgw_o --- S1
+  dgw_o --- S2
+  rec_o --- S3
+  L1 -.-> L2
+  L2 -.-> L3
+  L2 -.-> L4
+  class L1,L2,L3,L4 layer
+  class FC,RV,RT,RN,RL,PAY,PST,PGW,DGW,REC component
+  class fc_r2,fc_r1,fc_i1,fc_i2,fc_i3,fc_i4,fc_r3,fc_r4,fc_r5,fc_rd,rv_p,rv_pay,rv_db,rt_p,rt_pay,rt_lk,rt_db,rn_p,rn_lk,rn_dp,rn_db,rl_p,rl_lk,rl_db,pay_p1,pay_p2,pay_p3,pay_st,pay_gw,pay_db,pst_p,pst_db,pgw_p,pgw_o,dgw_lk1,dgw_lk2,dgw_lk3,dgw_dp,dgw_o,rec_p1,rec_p2,rec_p3,rec_p4,rec_p5,rec_p6,rec_p7,rec_o port
+  class I1,I2,I3,I4 iface
+  class S1,S2,S3 socket
