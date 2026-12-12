@@ -1,0 +1,157 @@
+%% style: mono
+flowchart TB
+  I1((I할일시작))
+  subgraph L1["«layer» system interaction"]
+    subgraph FC["후속 작업 Front Controller"]
+      fc_i["p할일시작: I할일시작"]
+      fc_ufp["r요금결제"]
+      fc_fin["r결제마무리"]
+      fc_dmg["r파손점검"]
+      fc_ntf["r알림"]
+      fc_db["r기록"]
+    end
+  end
+  subgraph L2["«layer» business logic"]
+    subgraph UFP["이용 요금 결제"]
+      ufp_p["p요금결제: I요금결제"]
+      ufp_gw["r결제승인"]
+      ufp_db["r기록"]
+      ufp_st["r결제대행상태"]
+    end
+    subgraph FIN["결제 확인 마무리"]
+      fin_p["p결제마무리: I결제마무리"]
+      fin_st["r결제대행상태"]
+      fin_gw["r결제승인"]
+      fin_db["r기록"]
+    end
+    subgraph DMG["파손 점검"]
+      dmg_p["p파손점검: I파손점검"]
+      dmg_cam["r촬영"]
+      dmg_db["r기록"]
+    end
+    subgraph NTF["알림 발송"]
+      ntf_p["p알림: I알림"]
+      ntf_push["r푸시"]
+      ntf_db["r기록"]
+    end
+    subgraph PST["결제대행 상태 관리"]
+      pst_p1["p결제대행상태: I결제대행상태"]
+      pst_p2["p결제대행상태: I결제대행상태"]
+      pst_db["r기록"]
+    end
+  end
+  subgraph L3["«layer» system access"]
+    subgraph PGW["결제대행 Gateway"]
+      pgw_p1["p결제승인: I결제승인"]
+      pgw_p2["p결제승인: I결제승인"]
+      pgw_o["«REST» r결제대행[1..*]"]
+    end
+    subgraph DGW["장비 연동 Gateway"]
+      dgw_p["p촬영: I촬영"]
+      dgw_o["«REST» r장비연동[1]"]
+    end
+    subgraph PUSH["푸시 알림 Gateway"]
+      push_p["p푸시: I푸시"]
+      push_o["«REST» r푸시[2]"]
+    end
+  end
+  subgraph L4["«layer» data access"]
+    subgraph REC["후속 작업 기록 관리"]
+      rec_1["p기록: I후속작업기록"]
+      rec_2["p기록: I후속작업기록"]
+      rec_3["p기록: I후속작업기록"]
+      rec_4["p기록: I후속작업기록"]
+      rec_5["p기록: I후속작업기록"]
+      rec_6["p기록: I후속작업기록"]
+      rec_o["«SQL» rDB[1]"]
+    end
+  end
+  S1[" "]
+  S2[" "]
+  S3[" "]
+  S4[" "]
+  I1 --- fc_i
+  fc_ufp -->|"(-)I요금결제"| ufp_p
+  fc_fin -->|"(-)I결제마무리"| fin_p
+  fc_dmg -->|"(-)I파손점검"| dmg_p
+  fc_ntf -->|"(-)I알림"| ntf_p
+  ufp_st -->|"(-)I결제대행상태"| pst_p1
+  fin_st -->|"(-)I결제대행상태"| pst_p2
+  ufp_gw -->|"(-)I결제승인"| pgw_p1
+  fin_gw -->|"(-)I결제승인"| pgw_p2
+  dmg_cam -->|"(-)I촬영"| dgw_p
+  ntf_push -->|"(-)I푸시"| push_p
+  pst_db -->|"(-)I후속작업기록"| rec_2
+  ufp_db -->|"(-)I후속작업기록"| rec_1
+  fin_db -->|"(-)I후속작업기록"| rec_3
+  dmg_db -->|"(-)I후속작업기록"| rec_4
+  ntf_db -->|"(-)I후속작업기록"| rec_5
+  fc_db -->|"(-)I후속작업기록"| rec_6
+  pgw_o --- S1
+  dgw_o --- S2
+  push_o --- S3
+  rec_o --- S4
+  L1 -.-> L2
+  L2 -.-> L3
+  L2 -.-> L4
+  class L1,L2,L3,L4 layer
+  class FC,UFP,FIN,DMG,NTF,PST,PGW,DGW,PUSH,REC component
+  class fc_i,fc_ufp,fc_fin,fc_dmg,fc_ntf,fc_db,ufp_p,ufp_gw,ufp_db,ufp_st,fin_p,fin_st,fin_gw,fin_db,pst_p1,pst_p2,pst_db,dmg_p,dmg_cam,dmg_db,ntf_p,ntf_push,ntf_db,pgw_p1,pgw_p2,pgw_o,dgw_p,dgw_o,push_p,push_o,rec_1,rec_2,rec_3,rec_4,rec_5,rec_6,rec_o port
+  class I1 iface
+  class S1,S2,S3,S4 socket
+%% geo L1: 0 3 83 8
+%% geo L2: 0 14 83 14
+%% geo L3: 0 33 49 8
+%% geo L4: 50 33 33 8
+%% geo FC: 2 3 53 2
+%% geo UFP: 2 4 9 2
+%% geo FIN: 16 4 11 2
+%% geo DMG: 30 4 7 2
+%% geo NTF: 41 4 7 2
+%% geo PST: 8 10 11 2
+%% geo PGW: 1 4 10 2
+%% geo DGW: 30 4 6 2
+%% geo PUSH: 41 4 7 2
+%% geo REC: 1 4 30 2
+%% port fc_i: top @8
+%% port fc_ufp: bottom @4
+%% port fc_fin: bottom @19
+%% port fc_dmg: bottom @32
+%% port fc_ntf: bottom @43
+%% port fc_db: bottom @50
+%% port ufp_p: top @4
+%% port ufp_gw: bottom @1
+%% port ufp_db: bottom @4
+%% port ufp_st: bottom @7
+%% port fin_p: top @5
+%% port fin_st: bottom @1
+%% port fin_gw: bottom @8
+%% port fin_db: bottom @10
+%% port pst_p1: top @1
+%% port pst_p2: top @9
+%% port pst_db: bottom @5
+%% port dmg_p: top @4
+%% port dmg_cam: bottom @2
+%% port dmg_db: bottom @5
+%% port ntf_p: top @4
+%% port ntf_push: bottom @2
+%% port ntf_db: bottom @5
+%% port pgw_p1: top @2
+%% port pgw_p2: top @7
+%% port pgw_o: bottom @5
+%% port dgw_p: top @2
+%% port dgw_o: bottom @4
+%% port push_p: top @2
+%% port push_o: bottom @4
+%% port rec_1: top @2
+%% port rec_2: top @7
+%% port rec_3: top @12
+%% port rec_4: top @17
+%% port rec_5: top @22
+%% port rec_6: top @27
+%% port rec_o: bottom @14
+%% geo I1: 10 1
+%% geo S1: 6 43
+%% geo S2: 34 43
+%% geo S3: 45 43
+%% geo S4: 65 43

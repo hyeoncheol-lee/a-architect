@@ -6,77 +6,75 @@ flowchart TB
   I4((I예약만료))
   subgraph L1["«layer» system interaction"]
     subgraph FC["대여·반납 Front Controller"]
-      fc_r2["​​​​​​​​​​"]
-      fc_r1["​​​​​​​​​​"]
-      fc_i1["​​​​​​​​​​"]
-      fc_i2["​​​​​​​​​​"]
-      fc_i3["​​​​​​​​​​"]
-      fc_i4["​​​​​​​​​​"]
-      fc_r3["​​​​​​​​​​"]
-      fc_r4["​​​​​​​​​​"]
-      fc_r5["​​​​​​​​​​"]
-      fc_rd["​​​​​​​​​​"]
+      fc_i1[" "]
+      fc_i2[" "]
+      fc_i3[" "]
+      fc_i4[" "]
+      fc_rv[" "]
+      fc_pay[" "]
+      fc_rt[" "]
+      fc_rn[" "]
+      fc_rl[" "]
     end
   end
   subgraph L2["«layer» business logic"]
     subgraph RV["예약 처리"]
-      rv_p["​​​​​​"]
-      rv_pay["​​​​​​"]
-      rv_db["​​​​​​"]
-    end
-    subgraph RT["대여 처리"]
-      rt_p["​​​​​​"]
-      rt_pay["​​​​​​"]
-      rt_lk["​​​​​​"]
-      rt_db["​​​​​​"]
-    end
-    subgraph RN["반납 처리"]
-      rn_p["​​​​​​"]
-      rn_lk["​​​​​​"]
-      rn_dp["​​​​​​"]
-      rn_db["​​​​​​"]
-    end
-    subgraph RL["원격 잠금 제어"]
-      rl_p["​​​​​​"]
-      rl_lk["​​​​​​"]
-      rl_db["​​​​​​"]
+      rv_p[" "]
+      rv_pay[" "]
+      rv_db[" "]
     end
     subgraph PAY["요금 결제"]
-      pay_p1["​​​​​​"]
-      pay_p2["​​​​​​"]
-      pay_p3["​​​​​​"]
-      pay_st["​​​​​​"]
-      pay_gw["​​​​​​"]
-      pay_db["​​​​​​"]
+      pay_p0[" "]
+      pay_p1[" "]
+      pay_p2[" "]
+      pay_st[" "]
+      pay_db[" "]
+      pay_gw[" "]
+    end
+    subgraph RT["대여 처리"]
+      rt_p[" "]
+      rt_pay[" "]
+      rt_db[" "]
+      rt_lk[" "]
+    end
+    subgraph RN["반납 처리"]
+      rn_p[" "]
+      rn_db[" "]
+      rn_lk[" "]
+      rn_dp[" "]
+    end
+    subgraph RL["원격 잠금 제어"]
+      rl_p[" "]
+      rl_db[" "]
+      rl_lk[" "]
     end
     subgraph PST["결제대행 상태 관리"]
-      pst_p["​​​​​​"]
-      pst_db["​​​​​​"]
-    end
-  end
-  subgraph L3["«layer» system access"]
-    subgraph PGW["결제대행 Gateway"]
-      pgw_p["​​​​​​"]
-      pgw_o["​​​​​​"]
-    end
-    subgraph DGW["장비 연동 Gateway"]
-      dgw_lk1["​​​​​​​​"]
-      dgw_lk2["​​​​​​​​"]
-      dgw_lk3["​​​​​​​​"]
-      dgw_dp["​​​​​​​​"]
-      dgw_o["​​​​​​​​"]
+      pst_p[" "]
+      pst_db[" "]
     end
   end
   subgraph L4["«layer» data access"]
     subgraph REC["대여·반납 기록 관리"]
-      rec_p1["​​​​​​​​​​​​​​"]
-      rec_p2["​​​​​​​​​​​​​​"]
-      rec_p3["​​​​​​​​​​​​​​"]
-      rec_p4["​​​​​​​​​​​​​​"]
-      rec_p5["​​​​​​​​​​​​​​"]
-      rec_p6["​​​​​​​​​​​​​​"]
-      rec_p7["​​​​​​​​​​​​​​"]
-      rec_o["​​​​​​​​​​​​​​"]
+      rec_1[" "]
+      rec_2[" "]
+      rec_3[" "]
+      rec_4[" "]
+      rec_5[" "]
+      rec_6[" "]
+      rec_o[" "]
+    end
+  end
+  subgraph L3["«layer» system access"]
+    subgraph PGW["결제대행 Gateway"]
+      pgw_p[" "]
+      pgw_o[" "]
+    end
+    subgraph DGW["장비 연동 Gateway"]
+      dgw_1[" "]
+      dgw_2[" "]
+      dgw_3[" "]
+      dgw_4[" "]
+      dgw_o[" "]
     end
   end
   S1[" "]
@@ -86,34 +84,99 @@ flowchart TB
   I2 --- fc_i2
   I3 --- fc_i3
   I4 --- fc_i4
-  fc_r2 -->|"()I예약"| rv_p
-  fc_r1 -->|"()I대여"| rt_p
-  fc_r4 -->|"()I반납"| rn_p
-  fc_r5 -->|"()I원격잠금"| rl_p
-  fc_r3 -->|"()I결제"| pay_p2
+  fc_rv -->|"()I예약"| rv_p
+  fc_pay -->|"()I결제"| pay_p0
+  fc_rt -->|"()I대여"| rt_p
+  fc_rn -->|"()I반납"| rn_p
+  fc_rl -->|"()I원격잠금"| rl_p
   rv_pay -->|"()I결제"| pay_p1
-  rt_pay -->|"()I결제"| pay_p3
+  rt_pay -->|"()I결제"| pay_p2
   pay_st -->|"()I결제대행상태"| pst_p
   pay_gw -->|"()I결제승인"| pgw_p
-  rt_lk -->|"()I잠금장치"| dgw_lk1
-  rn_lk -->|"()I잠금장치"| dgw_lk2
-  rn_dp -->|"()I안내표시"| dgw_dp
-  rl_lk -->|"()I잠금장치"| dgw_lk3
-  fc_rd -->|"()I대여반납기록"| rec_p1
-  rv_db -->|"()I대여반납기록"| rec_p2
-  rt_db -->|"()I대여반납기록"| rec_p3
-  rn_db -->|"()I대여반납기록"| rec_p6
-  rl_db -->|"()I대여반납기록"| rec_p7
-  pay_db -->|"()I대여반납기록"| rec_p4
-  pst_db -->|"()I대여반납기록"| rec_p5
-  pgw_o --- S1
-  dgw_o --- S2
-  rec_o --- S3
+  rv_db -->|"()I대여반납기록"| rec_1
+  pst_db -->|"()I대여반납기록"| rec_2
+  pay_db -->|"()I대여반납기록"| rec_3
+  rt_db -->|"()I대여반납기록"| rec_4
+  rn_db -->|"()I대여반납기록"| rec_5
+  rl_db -->|"()I대여반납기록"| rec_6
+  rt_lk -->|"()I잠금장치"| dgw_1
+  rn_lk -->|"()I잠금장치"| dgw_2
+  rn_dp -->|"()I안내표시"| dgw_3
+  rl_lk -->|"()I잠금장치"| dgw_4
+  rec_o --- S1
+  pgw_o --- S2
+  dgw_o --- S3
   L1 -.-> L2
   L2 -.-> L3
   L2 -.-> L4
-  class L1,L2,L3,L4 layer
-  class FC,RV,RT,RN,RL,PAY,PST,PGW,DGW,REC component
-  class fc_r2,fc_r1,fc_i1,fc_i2,fc_i3,fc_i4,fc_r3,fc_r4,fc_r5,fc_rd,rv_p,rv_pay,rv_db,rt_p,rt_pay,rt_lk,rt_db,rn_p,rn_lk,rn_dp,rn_db,rl_p,rl_lk,rl_db,pay_p1,pay_p2,pay_p3,pay_st,pay_gw,pay_db,pst_p,pst_db,pgw_p,pgw_o,dgw_lk1,dgw_lk2,dgw_lk3,dgw_dp,dgw_o,rec_p1,rec_p2,rec_p3,rec_p4,rec_p5,rec_p6,rec_p7,rec_o port
+  class L1,L2,L4,L3 layer
+  class FC,RV,PAY,RT,RN,RL,PST,REC,PGW,DGW component
+  class fc_i1,fc_i2,fc_i3,fc_i4,fc_rv,fc_pay,fc_rt,fc_rn,fc_rl,rv_p,rv_pay,rv_db,pay_p0,pay_p1,pay_p2,pay_st,pay_db,pay_gw,rt_p,rt_pay,rt_db,rt_lk,rn_p,rn_db,rn_lk,rn_dp,rl_p,rl_db,rl_lk,pst_p,pst_db,rec_1,rec_2,rec_3,rec_4,rec_5,rec_6,rec_o,pgw_p,pgw_o,dgw_1,dgw_2,dgw_3,dgw_4,dgw_o port
   class I1,I2,I3,I4 iface
   class S1,S2,S3 socket
+%% geo L1: 0 3 72 8
+%% geo L2: 0 14 72 14
+%% geo L4: 0 33 40 8
+%% geo L3: 41 33 31 8
+%% geo FC: 2 3 65 2
+%% geo RV: 3 4 6 2
+%% geo PAY: 16 4 9 2
+%% geo RT: 32 4 8 2
+%% geo RN: 44 4 10 2
+%% geo RL: 58 4 7 2
+%% geo PST: 13 10 7 2
+%% geo REC: 1 4 38 2
+%% geo PGW: 1 4 6 2
+%% geo DGW: 9 4 20 2
+%% port fc_i1: top @8
+%% port fc_i2: top @23
+%% port fc_i3: top @38
+%% port fc_i4: top @53
+%% port fc_rv: bottom @4
+%% port fc_pay: bottom @18
+%% port fc_rt: bottom @34
+%% port fc_rn: bottom @45
+%% port fc_rl: bottom @59
+%% port rv_p: top @3
+%% port rv_pay: right @1
+%% port rv_db: bottom @2
+%% port pay_p0: top @4
+%% port pay_p1: left @1
+%% port pay_p2: right @1
+%% port pay_st: bottom @1
+%% port pay_db: bottom @5
+%% port pay_gw: bottom @8
+%% port rt_p: top @4
+%% port rt_pay: left @1
+%% port rt_db: bottom @2
+%% port rt_lk: bottom @6
+%% port rn_p: top @3
+%% port rn_db: bottom @1
+%% port rn_lk: bottom @4
+%% port rn_dp: bottom @7
+%% port rl_p: top @3
+%% port rl_db: bottom @1
+%% port rl_lk: bottom @5
+%% port pst_p: top @4
+%% port pst_db: bottom @2
+%% port rec_1: top @4
+%% port rec_2: top @14
+%% port rec_3: top @20
+%% port rec_4: top @25
+%% port rec_5: top @30
+%% port rec_6: top @35
+%% port rec_o: bottom @17
+%% port pgw_p: top @2
+%% port pgw_o: bottom @3
+%% port dgw_1: top @3
+%% port dgw_2: top @7
+%% port dgw_3: top @11
+%% port dgw_4: top @16
+%% port dgw_o: bottom @9
+%% geo I1: 10 1
+%% geo I2: 25 1
+%% geo I3: 40 1
+%% geo I4: 55 1
+%% geo S1: 18 43
+%% geo S2: 45 43
+%% geo S3: 59 43
