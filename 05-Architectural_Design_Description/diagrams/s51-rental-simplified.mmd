@@ -11,7 +11,6 @@ flowchart TB
       fc_i3[" "]
       fc_i4[" "]
       fc_rv[" "]
-      fc_pay[" "]
       fc_rt[" "]
       fc_rn[" "]
       fc_rl[" "]
@@ -21,11 +20,12 @@ flowchart TB
     subgraph RV["예약 처리"]
       rv_p[" "]
       rv_pay[" "]
+      rv_fee[" "]
       rv_db[" "]
     end
     subgraph PAY["요금 결제"]
-      pay_p0[" "]
       pay_p1[" "]
+      pay_f[" "]
       pay_p2[" "]
       pay_st[" "]
       pay_db[" "]
@@ -85,12 +85,12 @@ flowchart TB
   I3 --- fc_i3
   I4 --- fc_i4
   fc_rv -->|"()I예약"| rv_p
-  fc_pay -->|"()I결제"| pay_p0
   fc_rt -->|"()I대여"| rt_p
   fc_rn -->|"()I반납"| rn_p
   fc_rl -->|"()I원격잠금"| rl_p
-  rv_pay -->|"()I결제"| pay_p1
-  rt_pay -->|"()I결제"| pay_p2
+  rv_pay -->|"()I미결제결제"| pay_p1
+  rv_fee -->|"()I수수료결제"| pay_f
+  rt_pay -->|"()I미결제결제"| pay_p2
   pay_st -->|"()I결제대행상태"| pst_p
   pay_gw -->|"()I결제승인"| pgw_p
   rv_db -->|"()I대여반납기록"| rec_1
@@ -111,20 +111,20 @@ flowchart TB
   L2 -.-> L4
   class L1,L2,L4,L3 layer
   class FC,RV,PAY,RT,RN,RL,PST,REC,PGW,DGW component
-  class fc_i1,fc_i2,fc_i3,fc_i4,fc_rv,fc_pay,fc_rt,fc_rn,fc_rl,rv_p,rv_pay,rv_db,pay_p0,pay_p1,pay_p2,pay_st,pay_db,pay_gw,rt_p,rt_pay,rt_db,rt_lk,rn_p,rn_db,rn_lk,rn_dp,rl_p,rl_db,rl_lk,pst_p,pst_db,rec_1,rec_2,rec_3,rec_4,rec_5,rec_6,rec_o,pgw_p,pgw_o,dgw_1,dgw_2,dgw_3,dgw_4,dgw_o port
+  class fc_i1,fc_i2,fc_i3,fc_i4,fc_rv,fc_rt,fc_rn,fc_rl,rv_p,rv_pay,rv_fee,rv_db,pay_p1,pay_p2,pay_f,pay_st,pay_db,pay_gw,rt_p,rt_pay,rt_db,rt_lk,rn_p,rn_db,rn_lk,rn_dp,rl_p,rl_db,rl_lk,pst_p,pst_db,rec_1,rec_2,rec_3,rec_4,rec_5,rec_6,rec_o,pgw_p,pgw_o,dgw_1,dgw_2,dgw_3,dgw_4,dgw_o port
   class I1,I2,I3,I4 iface
   class S1,S2,S3 socket
 %% geo L1: 0 3 72 8
-%% geo L2: 0 14 72 14
+%% geo L2: 0 14 72 15
 %% geo L4: 0 33 40 8
 %% geo L3: 41 33 31 8
 %% geo FC: 2 3 65 2
-%% geo RV: 3 4 6 2
-%% geo PAY: 16 4 9 2
+%% geo RV: 3 4 6 4
+%% geo PAY: 16 4 9 4
 %% geo RT: 32 4 8 2
 %% geo RN: 44 4 10 2
 %% geo RL: 58 4 7 2
-%% geo PST: 13 10 7 2
+%% geo PST: 13 11 7 2
 %% geo REC: 1 4 38 2
 %% geo PGW: 1 4 6 2
 %% geo DGW: 9 4 20 2
@@ -133,15 +133,15 @@ flowchart TB
 %% port fc_i3: top @38
 %% port fc_i4: top @53
 %% port fc_rv: bottom @4
-%% port fc_pay: bottom @18
 %% port fc_rt: bottom @34
 %% port fc_rn: bottom @45
 %% port fc_rl: bottom @59
 %% port rv_p: top @3
 %% port rv_pay: right @1
+%% port rv_fee: right @3
 %% port rv_db: bottom @2
-%% port pay_p0: top @4
 %% port pay_p1: left @1
+%% port pay_f: left @3
 %% port pay_p2: right @1
 %% port pay_st: bottom @1
 %% port pay_db: bottom @5
