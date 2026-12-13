@@ -58,9 +58,13 @@
        - 자리 지정: `%% geo <id>: x y [w h]` (40 단위, 부모 기준). 한 부모의 자식이 모두 지정되면
          머메이드 배치 대신 그 자리에 둔다(w h는 subgraph 크기, 작은 도형은 x y가 중심).
          지정된 layer들은 폭 맞추기(align_layers)를 하지 않는다
-       - 공 같이 쓰기(흑백 "()"): 같은 제공 port에 같은 이름으로 이어진 요구 선이 여럿이면 공(ball/socket)을
-         하나만 그리고(제공 port 가까이), 요구 선들은 그 공 위의 한 가로 줄에서 모여 공으로 들어간다.
-         check_drawio.py는 같은 공으로 모이는 선끼리의 겹침을 세지 않는다. 선이 하나뿐인 그림은 결과가 같다
+       - 공 같이 쓰기(흑백 "()"·"(-)", 제공 port가 위·아래 변): 같은 제공 port에 같은 이름으로 이어진 요구 선이
+         여럿이면 공을 하나만 그린다(제공 port 바로 바깥). 선은 합치지 않는다: 요구 선마다 자기 가로 구간과
+         자기 칸(공 좌우 40 간격, 요구 port의 x 순서)을 지나, 공 앞 80에서 공 중심으로 비스듬히 들어간다(부채꼴).
+         가로 구간은 먼 선일수록 공 가까이 둔다(서로 건너지 않게). "(-)"면 요구 port마다 반원을 두고 반원 → 공 점선 화살표.
+         선이 하나뿐인 맞물림은 결과가 같다
+       - 가로 구간 지정: `%% lane <요구 portId>: y` (40 단위, 그림 절대 좌표). 그 선의 가로 구간을 그 줄에 둔다
+         (공 같이 쓰기 선, 세로로 마주 보는 맞물림 선 모두). 지정이 없으면 지금처럼 고른다
        - 갈라 그린 맞물림(Strict용): 선 글자 `"(-)이름"`은 요구 port 바깥에 반원(socket), 제공 port
          바깥에 공(ball)을 따로 두고 반원 → 공을 점선 화살표로 잇는다(이름은 공 옆)
 """
@@ -89,6 +93,7 @@ CLASSIFIER = ('idef', 'enum')  # «interface»·«enumeration» 상자(이름 �
 MONO = False  # `%% style: mono`: 4·5장 흑백 그림(build에서 정한다)
 PORTDIR = {}  # `%% port`: n_<port> -> (side, order, absolute)
 GEO = {}      # `%% geo`: <id> -> (x, y, w, h) 40 단위
+LANE = {}     # `%% lane`: n_<요구 port> -> 가로 구간 y(40 단위, 그림 절대 좌표)
 MONO_COLORS = {'#ECECFF': '#ffffff', '#9370DB': '#000000', '#ffffde': '#ffffff', '#aaaa33': '#000000',
                '#333333': '#000000', '#666666': '#000000', '#fff5ad': '#ffffff'}
 MULTI_LINE = re.compile(r'^\{.*\}$')  # 이름 아래 오른쪽에 쓰는 {대수·역할} 줄
@@ -1018,6 +1023,9 @@ def _build(src, lay, title, shifts=()):
     MONO = bool(re.search(r'^\s*%%\s*style:\s*mono\s*$', src, re.M))
     PORTDIR.clear()
     GEO.clear()
+    LANE.clear()
+    for m in re.finditer(r'^\s*%%\s*lane\s+(\w+)\s*:\s*(-?\d+)\s*$', src, re.M):
+        LANE['n_' + m.group(1)] = int(m.group(2)) * G
     for m in re.finditer(r'^\s*%%\s*port\s+(\w+)\s*:\s*(top|bottom|left|right)\s+(@?)(\d+)\s*$', src, re.M):
         PORTDIR['n_' + m.group(1)] = (m.group(2), int(m.group(4)), bool(m.group(3)))
     for m in re.finditer(r'^\s*%%\s*geo\s+(\w+)\s*:\s*(-?\d+)\s+(-?\d+)(?:\s+(\d+)\s+(\d+))?\s*$', src, re.M):
@@ -1503,7 +1511,7 @@ def _build(src, lay, title, shifts=()):
             gx0, gy0 = absxy(g)
             split_rims += [(gy0, gx0, gx0 + geo[g][2]), (gy0 + geo[g][3], gx0, gx0 + geo[g][2])]
 
-    def pick_y(sx, cx, sy, cy, near_end=False):
+    def pick_y(sx, cx, sy, cy):
         """세로로 마주 보는 두 점을 잇는 가로 구간 자리: 앞서 정한 가로 구간·컴포넌트 상자·글자·묶음 경계선과
         겹치지 않는 40 격자 줄 가운데 한가운데에 가까운 것."""
         lo, hi = sorted((sy, cy))
@@ -1517,7 +1525,7 @@ def _build(src, lay, title, shifts=()):
             if any(abs(y - by_) < 10 and bx0 < x1 and bx1 > x0 for by_, bx0, bx1 in split_rims):
                 return False
             return not any(b_[0] < x1 and b_[2] > x0 and b_[1] < y + 2 and b_[3] > y - 2 for b_ in boxes)
-        ys = sorted(range(int(lo // G) * G + G, int(hi), G), key=lambda y: abs(y - (cy if near_end else mid)))
+        ys = sorted(range(int(lo // G) * G + G, int(hi), G), key=lambda y: abs(y - mid))
         my = next((y for y in ys if free(y)), r40(mid))
         split_used.append((my, x0, x1))
         return my
@@ -1548,7 +1556,7 @@ def _build(src, lay, title, shifts=()):
         p0 = (sx + anx * SMALL / 2, sy + any_ * SMALL / 2)
         pts = []
         if any_ != 0 and bny != 0 and abs(sx - cx) >= 1:
-            my = pick_y(sx, cx, sy, cy)
+            my = LANE[a] if a in LANE else pick_y(sx, cx, sy, cy)
             pts = [(sx, my), (cx, my)]
         elif anx != 0 and bnx != 0 and abs(sy - cy) >= 1:
             mx = r40((sx + cx) / 2)
@@ -1564,12 +1572,117 @@ def _build(src, lay, title, shifts=()):
         asm_obst.append((cx - SMALL / 2 - 4, cy - SMALL / 2 - 4, cx + SMALL / 2 + 10 + text_w(name), cy + SMALL / 2 + 4))
         asm_obst.append((sx - SMALL / 2 - 4, sy - SMALL / 2 - 4, sx + SMALL / 2 + 4, sy + SMALL / 2 + 4))
 
-    # 같은 제공 port·같은 이름의 맞물림이 여럿이면 공 하나를 같이 쓴다(요구 선들이 한 공에서 만난다)
-    shared_n = {}
-    for e, a, b in asm:
-        if e['label'].startswith('()'):
-            shared_n[(b, e['label'][2:].strip())] = shared_n.get((b, e['label'][2:].strip()), 0) + 1
-    shared_ball = {}  # (b, 이름) -> [공 id, cx, cy, 가로 줄 y]
+    # 공 같이 쓰기: 같은 제공 port에 같은 이름("()" 또는 "(-)")으로 이어진 요구 선이 여럿이면 공 하나에 모은다.
+    # 선은 합치지 않는다: 요구 선마다 자기 가로 구간(lane)과 자기 칸(slot)을 지나 공 앞 FAN_H에서 공 중심으로
+    # 비스듬히 들어간다(부채꼴). 칸은 요구 port의 x 순서대로 공 좌우에 40 간격, 가로 구간은 먼 선일수록 공 가까이
+    def asm_key(e):
+        lb = e['label']
+        return lb[3:].strip() if lb.startswith('(-)') else lb[2:].strip()
+    fan_members = {}
+    for j, (e, a, b) in enumerate(asm):
+        if MONO and e['label'].startswith('(') and items[a].get('side') and items[b].get('side') in ('top', 'bottom'):
+            fan_members.setdefault((b, asm_key(e)), []).append(j)
+    fan_members = {k_: v_ for k_, v_ in fan_members.items() if len(v_) > 1}
+    fan_done = {}
+    FAN_H = 2 * G
+    nrm4 = {'top': (0, -1), 'bottom': (0, 1), 'left': (-1, 0), 'right': (1, 0)}
+
+    def fan_asm(sk):
+        b = sk[0]
+        js = fan_members[sk]
+        split = asm[js[0]][0]['label'].startswith('(-)')
+        bx, by = absxy(b)
+        bx, by = bx + geo[b][2] / 2, by + geo[b][3] / 2
+        sgn = nrm4[items[b]['side']][1]          # 공은 제공 port 바깥(위면 -1)
+        cx, cy = bx, by + sgn * G
+        fy = cy + sgn * FAN_H                     # 부채꼴이 시작하는 줄
+        name = sk[1]
+        k0 = f'asm{js[0] + 1}'
+        reqs = []                                 # (j, a, 출발점 x, y, 요구 쪽 변)
+        for j in js:
+            e, a, _ = asm[j]
+            ax, ay = absxy(a)
+            ax, ay = ax + geo[a][2] / 2, ay + geo[a][3] / 2
+            sa_ = items[a]['side']
+            anx, any_ = nrm4[sa_]
+            if split:                             # 반원(socket)을 요구 port 바깥에 두고 그 끝에서 출발
+                sx, sy = ax + anx * G, ay + any_ * G
+                reqs.append((j, a, sx + anx * SMALL / 2, sy + any_ * SMALL / 2, sa_, sx, sy))
+            else:
+                reqs.append((j, a, ax + anx * SMALL / 2, ay + any_ * SMALL / 2, sa_, None, None))
+        reqs.sort(key=lambda r_: (r_[2], r_[3]))
+        n = len(reqs)
+        offs = list(range(-(n // 2), n // 2 + 1)) if n % 2 else [o for o in range(-(n // 2), n // 2 + 1) if o]
+        slot = {r_[0]: cx + o * G for r_, o in zip(reqs, offs)}
+        lane = {}
+        for side in (-1, 1):                      # 공 왼쪽·오른쪽 선을 따로: 먼 선부터 공에 가까운 줄
+            grp = [r_ for r_ in reqs if nrm4[r_[4]][1] != 0 and (r_[2] - slot[r_[0]]) * side > 0.5]
+            grp.sort(key=lambda r_: -abs(r_[2] - slot[r_[0]]))
+            lim = fy
+            for r_ in grp:
+                j, a, px, py = r_[:4]
+                x0, x1 = sorted((px, slot[j]))
+                if a in LANE:
+                    y = LANE[a]
+                else:
+                    y = lim + sgn * G
+                    def free(y_):
+                        if any(abs(y_ - uy) < G and ux0 < x1 + G and x0 - G < ux1 for uy, ux0, ux1 in split_used):
+                            return False
+                        return not any(o[0] < x1 and o[2] > x0 and o[1] < y_ + 2 and o[3] > y_ - 2 for o in split_obst)
+                    while (py - y) * sgn > G and not free(y):
+                        y += sgn * G
+                lane[j] = y
+                lim = y
+                split_used.append((y, x0, x1))
+        if split:
+            cells.append(f'<mxCell id="{k0}" value="{esc(name)}" style="ellipse;html=1;fillColor=#ffffff;strokeColor=#000000;'
+                         f'labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=4;'
+                         f'labelBackgroundColor=#ffffff;{FONT}" vertex="1" parent="1">'
+                         f'<mxGeometry x="{cx - SMALL / 2:g}" y="{cy - SMALL / 2:g}" width="{SMALL}" height="{SMALL}" as="geometry"/></mxCell>')
+        else:
+            d = {'top': 'north', 'bottom': 'south'}[items[b]['side']]
+            cells.append(f'<mxCell id="{k0}" value="{esc(name)}" style="shape=providedRequiredInterface;html=1;direction={d};'
+                         f'perimeter=ellipsePerimeter;fillColor=#ffffff;strokeColor=#000000;labelPosition=right;'
+                         f'verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;'
+                         f'labelBackgroundColor=#ffffff;{FONT}" vertex="1" parent="1">'
+                         f'<mxGeometry x="{cx - SMALL / 2:g}" y="{cy - SMALL / 2:g}" width="{SMALL}" height="{SMALL}" as="geometry"/></mxCell>')
+        cells.append(f'<mxCell id="{k0}b" value="" style="edgeStyle=none;rounded=0;html=1;endArrow=none;{EDGE_C}" '
+                     f'edge="1" parent="1" source="{k0}" target="{b}"><mxGeometry relative="1" as="geometry"/></mxCell>')
+        asm_obst.append((cx - SMALL / 2 - 4, cy - SMALL / 2 - 4, cx + SMALL / 2 + 10 + text_w(name), cy + SMALL / 2 + 4))
+        asm_obst.append((min(bx, cx) - 8, min(by, cy) - 8, max(bx, cx) + 8, max(by, cy) + 8))
+        for j, a, px, py, sa_, sx, sy in reqs:
+            k = f'asm{j + 1}'
+            sl = slot[j]
+            if nrm4[sa_][1] == 0:                 # 옆으로 나가는 port: 그 높이로 칸까지 간 뒤 공 쪽으로
+                pts = [(sl, py), (sl, fy)]
+            elif abs(px - sl) < 1:
+                pts = [(sl, fy)]
+            else:
+                pts = [(px, lane[j]), (sl, lane[j]), (sl, fy)]
+            arr = ''.join(f'<mxPoint x="{x_:g}" y="{y_:g}"/>' for x_, y_ in pts)
+            line = [(px, py)] + pts + [(cx, cy)]
+            for q in range(len(line) - 2):
+                (x0, y0), (x1, y1) = line[q], line[q + 1]
+                asm_obst.append((min(x0, x1) - 8, min(y0, y1) - 8, max(x0, x1) + 8, max(y0, y1) + 8))
+            if split:
+                sdir = {'top': 'south', 'bottom': 'north', 'left': 'east', 'right': 'west'}[sa_]
+                cells.append(f'<mxCell id="{k}s" value="" style="shape=requiredInterface;html=1;fillColor=none;'
+                             f'strokeColor=#000000;direction={sdir};{FONT}" vertex="1" parent="1">'
+                             f'<mxGeometry x="{sx - SMALL / 2:g}" y="{sy - SMALL / 2:g}" width="{SMALL}" height="{SMALL}" as="geometry"/></mxCell>')
+                cells.append(f'<mxCell id="{k}a" value="" style="edgeStyle=none;rounded=0;html=1;endArrow=none;{EDGE_C}" '
+                             f'edge="1" parent="1" source="{a}" target="{k}s"><mxGeometry relative="1" as="geometry"/></mxCell>')
+                asm_obst.append((sx - SMALL / 2 - 4, sy - SMALL / 2 - 4, sx + SMALL / 2 + 4, sy + SMALL / 2 + 4))
+                cells.append(f'<mxCell id="{k}d" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;endArrow=open;'
+                             f'endFill=0;{EDGE_C}" edge="1" parent="1" source="{k}s" target="{k0}">'
+                             f'<mxGeometry relative="1" as="geometry"><Array as="points">{arr}</Array></mxGeometry></mxCell>')
+            else:
+                ex_, ey_ = {'top': (0.5, 0), 'bottom': (0.5, 1), 'left': (0, 0.5), 'right': (1, 0.5)}[sa_]
+                cells.append(f'<mxCell id="{k}a" value="" style="edgeStyle=none;rounded=0;html=1;endArrow=none;'
+                             f'exitX={ex_};exitY={ey_};exitPerimeter=0;{EDGE_C}" edge="1" parent="1" source="{a}" '
+                             f'target="{k0}"><mxGeometry relative="1" as="geometry"><Array as="points">{arr}</Array>'
+                             f'</mxGeometry></mxCell>')
+
     for j, (e, a, b) in enumerate(asm):
         ax, ay = absxy(a)
         bx, by = absxy(b)
@@ -1590,6 +1703,11 @@ def _build(src, lay, title, shifts=()):
                          f'<mxGeometry x="{cx - SMALL / 2:g}" y="{cy - SMALL / 2:g}" width="{SMALL}" height="{SMALL}" as="geometry"/></mxCell>')
         nrm = {'top': (0, -1), 'bottom': (0, 1), 'left': (-1, 0), 'right': (1, 0)}
         sb_, sa_ = items[b].get('side'), items[a].get('side')
+        if (b, asm_key(e)) in fan_members and MONO and e['label'].startswith('('):
+            if (b, asm_key(e)) not in fan_done:
+                fan_done[(b, asm_key(e))] = True
+                fan_asm((b, asm_key(e)))
+            continue
         if MONO and sb_ in nrm and sa_ in nrm and e['label'].startswith('(-)'):
             split_asm(e, a, b, j, ax, ay, bx, by, sa_, sb_)
             continue
@@ -1630,27 +1748,20 @@ def _build(src, lay, title, shifts=()):
                     if lx == hx and ly < gy1 and hy > gy0 and min(abs(lx - gx0), abs(lx - gx1)) < 10:
                         n += 1
                 return n
-            sk = (b, e['label'][2:].strip())
-            shared = MONO and shared_n.get(sk, 0) > 1
             cands = list(range(G, max(G, int(dist) - G) + 1, G))
-            if shared:  # 공은 제공 port 가까이(요구 선들이 그 위에서 모이게)
-                cands = cands[:2]
+            if a in LANE:  # 가로 구간을 정해 준 선: 공은 제공 port 바로 바깥
+                cands = [G]
             off = max(cands, key=lambda o: (-seg_hits(bx + nx_ * (SMALL / 2 + 9), by + ny_ * (SMALL / 2 + 9),
                                                      bx + nx_ * o, by + ny_ * o),
                                             min(border_gap(bx + nx_ * o, by + ny_ * o), 60), -o))
             cx, cy = bx + nx_ * off, by + ny_ * off
-            reuse = shared and sk in shared_ball
-            bus = None
-            if reuse:
-                k0, cx, cy, bus = shared_ball[sk]
             d = {'top': 'north', 'bottom': 'south', 'left': 'west', 'right': 'east'}[sb_]
             name = e['label'][2:].strip()
             k = f'asm{j + 1}'
             lpos = ('labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;'
                     if not (sb_ in ('left', 'right') and (a in PORTDIR or b in PORTDIR)) else
                     'labelPosition=center;verticalLabelPosition=top;align=center;verticalAlign=bottom;')  # 가로 선: 이름은 공 위
-            if not reuse:
-              cells.append(f'<mxCell id="{k}" value="{esc(name)}" style="shape=providedRequiredInterface;html=1;direction={d};'
+            cells.append(f'<mxCell id="{k}" value="{esc(name)}" style="shape=providedRequiredInterface;html=1;direction={d};'
                          f'fillColor=#ffffff;strokeColor=#000000;{lpos}labelBackgroundColor=#ffffff;{FONT}" vertex="1" parent="1">'
                          f'<mxGeometry x="{cx - SMALL / 2:g}" y="{cy - SMALL / 2:g}" width="{SMALL}" height="{SMALL}" as="geometry"/></mxCell>')
             # 요구 포트 → 공: 포트 변에서 수직으로 나가 직각으로 꺾는다(꺾임점을 직접 준다)
@@ -1660,20 +1771,10 @@ def _build(src, lay, title, shifts=()):
             if ny_ != 0 and nrm[sa_][1] != 0:      # 둘 다 세로: 컴포넌트를 피하는 길을 찾는다
                 sy = nrm[sa_][1]
                 ey = cy - ny_ * SMALL / 2           # 공에 닿는 점
-                if reuse:  # 같이 쓰는 공: 그 공 둘레(공·공 이름)는 장애물에서 뺀다
-                    own = (cx - SMALL / 2 - 4, cy - SMALL / 2 - 4, cx + SMALL / 2 + 10 + text_w(name), cy + SMALL / 2 + 4)
-                    asm_obst[:] = [o for o in asm_obst if o != own]
                 tail = abs(pax - cx) < 1 and not seg_hits(pax, pay + sy * 9, pax, ey)
                 if not tail and (a in PORTDIR or b in PORTDIR):  # 자리 지정 그림: 가로 구간 한 번만
-                    lo_, hi_ = sorted((pay + sy * G, ey - sy * G / 2))
-                    if reuse and bus is not None and lo_ <= bus <= hi_:  # 같이 쓰는 공: 앞 선의 가로 줄을 함께 탄다
-                        my_ = bus
-                        split_used.append((bus, min(pax, cx), max(pax, cx)))
-                    else:
-                        my_ = pick_y(pax, cx, pay + sy * G, ey - sy * G / 2, near_end=shared)
-                    if shared:
-                        bus = my_
-                    pts = [(pax, my_), (cx, my_)]
+                    pts = [(pax, LANE[a] if a in LANE else pick_y(pax, cx, pay + sy * G, ey - sy * G / 2)), (cx, None)]
+                    pts[1] = (cx, pts[0][1])
                 elif not tail:
                     best = None
                     lo_x = min(pax, cx) - 6 * G
@@ -1715,16 +1816,9 @@ def _build(src, lay, title, shifts=()):
                 (x0, y0), (x1, y1) = line[q], line[q + 1]
                 asm_obst.append((min(x0, x1) - 8, min(y0, y1) - 8, max(x0, x1) + 8, max(y0, y1) + 8))
             asm_obst.append((min(bx, cx) - 8, min(by, cy) - 8, max(bx, cx) + 8, max(by, cy) + 8))
-            if shared:
-                if not reuse:
-                    k0 = k
-                shared_ball[sk] = [k0, cx, cy, bus]
             cells.append(f'<mxCell id="{k}a" value="" style="edgeStyle=none;rounded=0;html=1;endArrow=none;'
-                         f'exitX={ex_};exitY={ey_};exitPerimeter=0;{EDGE_C}" edge="1" parent="1" source="{a}" '
-                         f'target="{k0 if shared else k}">'
+                         f'exitX={ex_};exitY={ey_};exitPerimeter=0;{EDGE_C}" edge="1" parent="1" source="{a}" target="{k}">'
                          f'<mxGeometry relative="1" as="geometry"><Array as="points">{arr}</Array></mxGeometry></mxCell>')
-            if reuse:
-                continue
             cells.append(f'<mxCell id="{k}b" value="" style="edgeStyle=none;rounded=0;html=1;endArrow=none;{EDGE_C}" '
                          f'edge="1" parent="1" source="{k}" target="{b}"><mxGeometry relative="1" as="geometry"/></mxCell>')
             continue
