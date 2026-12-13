@@ -37,9 +37,7 @@ flowchart TB
       pay_p1[" "]
       pay_f[" "]
       pay_p2[" "]
-      pay_st[" "]
-      pay_db[" "]
-      pay_gw[" "]
+      pay_apr[" "]
     end
     subgraph RT["대여 처리"]
       rt_p[" "]
@@ -60,15 +58,13 @@ flowchart TB
     end
     subgraph UFP["이용 요금 결제"]
       ufp_p[" "]
-      ufp_st[" "]
+      ufp_apr[" "]
       ufp_db[" "]
-      ufp_gw[" "]
     end
     subgraph FIN["결제 확인 마무리"]
       fin_p[" "]
-      fin_st[" "]
+      fin_apr[" "]
       fin_db[" "]
-      fin_gw[" "]
     end
     subgraph DMG["파손 점검"]
       dmg_p[" "]
@@ -80,10 +76,16 @@ flowchart TB
       ntf_db[" "]
       ntf_push[" "]
     end
+    subgraph APR["결제 승인"]
+      apr_p1[" "]
+      apr_p2[" "]
+      apr_p3[" "]
+      apr_st[" "]
+      apr_db[" "]
+      apr_gw[" "]
+    end
     subgraph PST["결제대행 상태 관리"]
-      pst_p1[" "]
-      pst_p2[" "]
-      pst_p3[" "]
+      pst_p[" "]
       pst_db[" "]
     end
   end
@@ -116,8 +118,6 @@ flowchart TB
     end
     subgraph PGW["결제대행 Gateway"]
       pgw_1[" "]
-      pgw_2[" "]
-      pgw_3[" "]
       pgw_o[" "]
     end
     subgraph PUSH["푸시 알림 Gateway"]
@@ -147,12 +147,14 @@ flowchart TB
   rv_pay -->|"()I미결제결제"| pay_p1
   rv_fee -->|"()I수수료결제"| pay_f
   rt_pay -->|"()I미결제결제"| pay_p2
-  pay_st -->|"()I결제대행상태"| pst_p1
-  ufp_st -->|"()I결제대행상태"| pst_p2
-  fin_st -->|"()I결제대행상태"| pst_p3
   rv_db -->|"()I대여반납기록"| rec_1
+  pay_apr -->|"()I결제승인처리"| apr_p1
+  ufp_apr -->|"()I결제승인처리"| apr_p2
+  fin_apr -->|"()I결제승인처리"| apr_p3
+  apr_st -->|"()I결제대행상태"| pst_p
+  apr_db -->|"()I대여반납기록"| rec_2
+  apr_gw -->|"()I결제승인"| pgw_1
   pst_db -->|"()I대여반납기록"| rec_3
-  pay_db -->|"()I대여반납기록"| rec_2
   rt_db -->|"()I대여반납기록"| rec_4
   rn_db -->|"()I대여반납기록"| rec_5
   rl_db -->|"()I대여반납기록"| rec_6
@@ -165,9 +167,6 @@ flowchart TB
   rn_dp -->|"()I안내표시"| dgw_3
   rl_lk -->|"()I잠금장치"| dgw_4
   dmg_cam -->|"()I촬영"| dgw_5
-  pay_gw -->|"()I결제승인"| pgw_1
-  ufp_gw -->|"()I결제승인"| pgw_2
-  fin_gw -->|"()I결제승인"| pgw_3
   ntf_push -->|"()I푸시"| push_p
   rec_o --- S1
   rec2_o --- S2
@@ -178,18 +177,18 @@ flowchart TB
   L2 -.-> L3
   L2 -.-> L4
   class L1,L2,L4,L3 layer
-  class FC,FC2,RV,PAY,RT,RN,RL,UFP,FIN,DMG,NTF,PST,REC,REC2,DGW,PGW,PUSH component
+  class FC,FC2,RV,PAY,RT,RN,RL,UFP,FIN,DMG,NTF,APR,PST,REC,REC2,DGW,PGW,PUSH component
   class fc_i1,fc_i2,fc_i3,fc_rv,fc_rt,fc_rn,fc_rl,fc2_i1,fc2_i2,fc2_rv,fc2_ufp,fc2_fin,fc2_dmg,fc2_ntf port
-  class rv_p,rv_x,rv_pay,rv_fee,rv_db,pay_p1,pay_f,pay_p2,pay_st,pay_db,pay_gw,rt_p,rt_pay,rt_db,rt_lk,rn_p,rn_db,rn_lk,rn_dp,rl_p,rl_db,rl_lk port
-  class ufp_p,ufp_st,ufp_db,ufp_gw,fin_p,fin_st,fin_db,fin_gw,dmg_p,dmg_db,dmg_cam,ntf_p,ntf_db,ntf_push,pst_p1,pst_p2,pst_p3,pst_db port
+  class rv_p,rv_x,rv_pay,rv_fee,rv_db,pay_p1,pay_f,pay_p2,pay_apr,rt_p,rt_pay,rt_db,rt_lk,rn_p,rn_db,rn_lk,rn_dp,rl_p,rl_db,rl_lk port
+  class ufp_p,ufp_apr,ufp_db,fin_p,fin_apr,fin_db,dmg_p,dmg_db,dmg_cam,ntf_p,ntf_db,ntf_push,pst_p,pst_db,apr_p1,apr_p2,apr_p3,apr_st,apr_db,apr_gw port
   class rec_1,rec_2,rec_3,rec_4,rec_5,rec_6,rec_o,rec2_1,rec2_2,rec2_3,rec2_4,rec2_o port
-  class dgw_1,dgw_2,dgw_3,dgw_4,dgw_5,dgw_o,pgw_1,pgw_2,pgw_3,pgw_o,push_p,push_o port
+  class dgw_1,dgw_2,dgw_3,dgw_4,dgw_5,dgw_o,pgw_1,pgw_o,push_p,push_o port
   class I1,I2,I3,I4,I5 iface
   class S1,S2,S3,S4,S5 socket
 %% geo L1: 0 3 131 8
-%% geo L2: 0 14 131 20
-%% geo L4: 0 40 76 8
-%% geo L3: 77 40 54 8
+%% geo L2: 0 14 131 23
+%% geo L4: 0 43 76 8
+%% geo L3: 77 43 54 8
 %% geo FC: 5 3 68 2
 %% geo FC2: 75 3 54 2
 %% geo RV: 6 4 8 4
@@ -201,7 +200,8 @@ flowchart TB
 %% geo FIN: 91 4 11 2
 %% geo DMG: 105 4 7 2
 %% geo NTF: 115 4 7 2
-%% geo PST: 26 12 18 2
+%% geo APR: 14 13 24 2
+%% geo PST: 32 18 9 2
 %% geo REC: 4 4 40 2
 %% geo REC2: 46 4 28 2
 %% geo DGW: 1 4 26 2
@@ -229,9 +229,7 @@ flowchart TB
 %% port pay_p1: left @1
 %% port pay_f: left @3
 %% port pay_p2: right @1
-%% port pay_st: bottom @6
-%% port pay_db: bottom @1
-%% port pay_gw: bottom @3
+%% port pay_apr: bottom @2
 %% port rt_p: top @1
 %% port rt_pay: left @1
 %% port rt_db: bottom @2
@@ -244,29 +242,31 @@ flowchart TB
 %% port rl_db: bottom @1
 %% port rl_lk: bottom @5
 %% port ufp_p: top @1
-%% port ufp_st: bottom @1
+%% port ufp_apr: bottom @1
 %% port ufp_db: bottom @4
-%% port ufp_gw: bottom @7
 %% port fin_p: top @2
-%% port fin_st: bottom @1
+%% port fin_apr: bottom @1
 %% port fin_db: bottom @5
-%% port fin_gw: bottom @9
 %% port dmg_p: top @1
 %% port dmg_db: bottom @2
 %% port dmg_cam: bottom @5
 %% port ntf_p: top @1
 %% port ntf_db: bottom @2
 %% port ntf_push: bottom @5
-%% port pst_p1: top @1
-%% port pst_p2: top @11
-%% port pst_p3: top @16
-%% port pst_db: bottom @2
+%% port pst_p: top @2
+%% port pst_db: bottom @4
+%% port apr_p1: top @9
+%% port apr_p2: top @15
+%% port apr_p3: top @21
+%% port apr_st: bottom @20
+%% port apr_db: bottom @8
+%% port apr_gw: bottom @16
 %% port rec_1: top @4
 %% port rec_2: top @18
-%% port rec_3: top @24
+%% port rec_3: top @32
 %% port rec_4: top @29
-%% port rec_5: top @34
-%% port rec_6: top @38
+%% port rec_5: top @36
+%% port rec_6: top @39
 %% port rec_o: bottom @16
 %% port rec2_1: top @2
 %% port rec2_2: top @6
@@ -280,8 +280,6 @@ flowchart TB
 %% port dgw_5: top @23
 %% port dgw_o: bottom @13
 %% port pgw_1: top @3
-%% port pgw_2: top @10
-%% port pgw_3: top @14
 %% port pgw_o: bottom @7
 %% port push_p: top @2
 %% port push_o: bottom @4
@@ -290,8 +288,8 @@ flowchart TB
 %% geo I3: 43 1
 %% geo I4: 83 1
 %% geo I5: 111 1
-%% geo S1: 20 50
-%% geo S2: 60 50
-%% geo S3: 91 50
-%% geo S4: 112 50
-%% geo S5: 125 50
+%% geo S1: 20 53
+%% geo S2: 60 53
+%% geo S3: 91 53
+%% geo S4: 112 53
+%% geo S5: 125 53
