@@ -1,0 +1,89 @@
+@startuml s52-uc01b
+!include style.puml
+hide footbox
+box ":대여·반납 서버" #ffffff
+  participant ":후속 작업\nFront Controller" as FC2
+  participant ":이용 요금 결제" as UFP
+  participant ":결제 승인" as AP
+  participant ":파손 점검" as DMG
+  participant ":알림 발송" as NTF
+  participant ":후속 작업\n기록 관리" as FREC
+  participant ":푸시 알림\nGateway" as PUSH
+  participant ":장비 연동\nGateway" as DGW
+end box
+[-> FC2 : 2.0 할일처리시작(): 처리건수
+activate FC2
+note right of FC2 : Timer가 1초마다 부른다. 꺼내는 할 일은\n그림 5-7의 1.19에서 반납 확정과 함께 남긴 것이다
+FC2 -> UFP : 2.1 이용요금결제시작(): 처리건수
+activate UFP
+UFP -> FREC : 2.2 할일꺼내기(종류: 할일종류, 개수: 정수): 할일[*]
+FREC --> UFP : 2.3 :할일[*]
+loop 꺼낸 이용 요금 결제 할 일마다
+  UFP -> FREC : 2.4 이용요금정보조회(대여ID: ID): 요금정보
+  FREC --> UFP : 2.5 :요금정보
+  alt 이용 요금 - 예약 수수료 > 0원
+    UFP -> AP : 2.6 승인받기(결제건: 결제건, 알림: 알림내용[0..1]): 결제결과
+    activate AP
+    ref over AP : UC-06 결제 승인
+    note right of AP : 알림 "반납·결제 결과".\nA2 거절이면 [미결제 요금]과 결제 실패,\nE2 응답 없음이면 "결제 확인 중"
+    AP --> UFP : 2.7 :결제결과
+    deactivate AP
+    UFP -> FREC : 2.8 할일완료기록(할일ID: ID, 결과: 처리결과, 알림: 알림내용[0..1]): 결과
+    FREC --> UFP : 2.9 :결과
+  else 0원 이하
+    UFP -> FREC : 2.10 할일완료기록(할일ID: ID, 결과: 처리결과, 알림: 알림내용[0..1]): 결과
+    note right of FREC : 청구하지 않고\n반납 결과 알림만 남긴다
+    FREC --> UFP : 2.11 :결과
+  end
+end
+UFP --> FC2 : 2.12 :처리건수
+deactivate UFP
+FC2 -> DMG : 2.13 파손점검시작(): 처리건수
+activate DMG
+DMG -> FREC : 2.14 할일꺼내기(종류: 할일종류, 개수: 정수): 할일[*]
+FREC --> DMG : 2.15 :할일[*]
+loop 꺼낸 파손 점검 할 일마다
+  DMG -> DGW : 2.16 촬영(거치대ID: ID): 이미지
+  activate DGW
+  ref over DGW : 장비 명령 실행
+  DGW --> DMG : 2.17 :이미지
+  deactivate DGW
+  alt 파손 없음
+    DMG -> FREC : 2.18 자전거상태기록(자전거ID: ID, 상태: 자전거상태): 결과
+    note right of FREC : "대여 가능",\n대여 가능 자전거 수 +1
+    FREC --> DMG : 2.19 :결과
+  else A3 파손 판정, E3 판정 불가
+    DMG -> FREC : 2.20 자전거상태기록(자전거ID: ID, 상태: 자전거상태): 결과
+    note right of FREC : "정비 필요"
+    FREC --> DMG : 2.21 :결과
+    DMG -> FREC : 2.22 정비대상등록(자전거ID: ID, 이미지: 이미지, 판정: 판정결과): 결과
+    FREC --> DMG : 2.23 :결과
+  end
+  DMG -> FREC : 2.24 할일완료기록(할일ID: ID, 결과: 처리결과, 알림: 알림내용[0..1]): 결과
+  FREC --> DMG : 2.25 :결과
+end
+DMG --> FC2 : 2.26 :처리건수
+deactivate DMG
+FC2 -> NTF : 2.27 알림발송시작(): 처리건수
+activate NTF
+NTF -> FREC : 2.28 할일꺼내기(종류: 할일종류, 개수: 정수): 할일[*]
+FREC --> NTF : 2.29 :할일[*]
+loop 꺼낸 알림 할 일마다
+  NTF -> FREC : 2.30 단말조회(받는사람ID: ID): 단말ID[*]
+  FREC --> NTF : 2.31 :단말ID[*]
+  NTF -> PUSH : 2.32 푸시(단말ID: ID, 내용: 알림내용): 접수결과
+  PUSH --> NTF : 2.33 :접수결과
+  alt 접수됨
+    NTF -> FREC : 2.34 할일완료기록(할일ID: ID, 결과: 처리결과, 알림: 알림내용[0..1]): 결과
+    FREC --> NTF : 2.35 :결과
+  else E4 푸시 실패
+    NTF -> FREC : 2.36 할일처리중해제(할일ID: ID[*]): 결과
+    note right of FREC : 다음 주기에 다시 보낸다.\n이용자는 앱에서 결과를 조회할 수 있다
+    FREC --> NTF : 2.37 :결과
+  end
+end
+NTF --> FC2 : 2.38 :처리건수
+deactivate NTF
+[<-- FC2 : 2.39 :처리건수
+deactivate FC2
+@enduml
