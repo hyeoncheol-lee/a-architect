@@ -10,13 +10,13 @@ box ":대여·반납 서버" #ffffff
   participant ":결제 승인" as AP
   participant ":대여·반납\n기록 관리" as REC
 end box
-UA -> FC : 1.0 예약요청(회원ID: ID, 대여소ID: ID, 요청ID: ID): 예약결과
+UA -> FC : 1.0 예약요청(회원ID: ID, 대여소ID: ID): 예약결과
 activate FC
-FC -> RV : 1.1 예약(회원ID: ID, 대여소ID: ID, 요청ID: ID): 예약결과
+FC -> RV : 1.1 예약(회원ID: ID, 대여소ID: ID): 예약결과
 activate RV
-RV -> REC : 1.2 요청결과조회(요청ID: ID): 처리결과
-REC --> RV : 1.3 :처리결과
-alt A5 같은 요청을 이미 받음
+RV -> REC : 1.2 진행중이용조회(회원ID: ID): 이용[0..1]
+REC --> RV : 1.3 :이용[0..1]
+alt A5 같은 대여소에 유효한 예약 있음
   note right of RV : 처음 요청의 처리가 끝난 뒤\n그 결과를 그대로 돌려준다
 else 처음 받은 요청
   RV -> REC : 1.4 미결제요금조회(회원ID: ID): 결제건[*]
