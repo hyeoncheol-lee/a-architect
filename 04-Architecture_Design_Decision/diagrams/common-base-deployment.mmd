@@ -1,5 +1,11 @@
 %% style: mono
 flowchart TB
+%% geo APP: 11 2
+%% geo RD: 21 2
+%% geo LB: 14 8
+%% geo SV: 6 12 16 6
+%% geo DB: 1 22 15 6
+%% geo DEV: 22 25
   APP["«external system»<br>이용자 앱·관리자 앱<br>{*}"]
   RD["«external device»<br>인식 리더기<br>{75만 개}"]
   LB["load balancer<br>{2대(Active 1대, Hot spare 1대)}"]
@@ -17,6 +23,7 @@ flowchart TB
   LB -->|"[1] HTTPS [*]"| SV
   SV -->|"[*] TCP/IP [1]"| DB
   SV -->|"[*] TCP/IP [*]"| DEV
+  SV -->|"[*] TCP/IP [*]"| RD
   WAS -.-> LX1
   RDB -.-> LX2
   class LB,SV,DB node
