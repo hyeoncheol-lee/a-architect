@@ -32,6 +32,8 @@ from docx.text.paragraph import Paragraph
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TEMPLATE = os.path.join(ROOT, 'study-docs', 'not-markdown', '2026 AA 인증과제-보고서-양식-v4.2.docx')
 SYSTEM_NAME = '공공 자전거 대여 시스템'
+AUTHOR = '이현철'
+REVISIONS = [('2026-11-30', 'Interim Report 작성'), ('2026-12-13', 'Final Report 작성')]
 CHAPTER_DIRS = {
     1: '01-Project_Overview',
     2: '02-System_Overview',
@@ -471,6 +473,14 @@ def update_cover(doc):
     for p in doc.paragraphs[:20]:
         if '<시스템 명>' in p.text:
             set_text(p, p.text.replace('<시스템 명>', SYSTEM_NAME))
+        elif p.text.strip() == '작성자:':
+            set_text(p, f'작성자: {AUTHOR}')
+    # Revision History 표(문서의 첫 표): Version, Date, Summary
+    rev = doc.tables[0]
+    if [c.text.strip() for c in rev.rows[0].cells][:3] == ['Version', 'Date', 'Summary']:
+        for row, (date, summary) in zip(rev.rows[1:], REVISIONS):
+            for cell, text in zip(row.cells[1:3], (date, summary)):
+                set_text(cell.paragraphs[0], text)
 
 
 def enable_update_fields(doc):
