@@ -12,6 +12,8 @@
   3) md 변환 범위: 문단, 글머리표(-, 들여쓰기 1단계), **굵게**, 표(<br> 줄바꿈), 그림(![캡션](경로)),
      번호 없는 소제목(### 제목) → 굵은 문단. <details> 블록과 "**그림 ...**" 캡션 줄은 건너뛴다.
   4) 표지의 <시스템 명>을 바꾸고, 열 때 목차가 갱신되도록 updateFields를 켠다.
+  5) 목차 항목을 본문 제목으로 다시 만든다(쪽 번호는 Word에서 열 때 채워진다).
+  6) 문서 속성(제목·작성자·마지막 수정한 사람)을 보고서 값으로 둔다.
 """
 import argparse
 import copy
@@ -483,6 +485,114 @@ def update_cover(doc):
                 set_text(cell.paragraphs[0], text)
 
 
+def set_properties(doc):
+    """문서 속성(파일 → 정보)을 양식 값 대신 이 보고서 값으로 둔다."""
+    import datetime
+    cp = doc.core_properties
+    now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0)
+    cp.title = f'{SYSTEM_NAME} 소프트웨어 아키텍처 명세'
+    cp.subject = '소프트웨어 아키텍처 명세'
+    cp.author = AUTHOR
+    cp.last_modified_by = AUTHOR
+    cp.keywords = cp.comments = cp.category = ''
+    cp.created = cp.modified = now
+    lp = cp._element.find(qn('cp:lastPrinted'))
+    if lp is not None:
+        cp._element.remove(lp)
+    cp.revision = 1
+
+
+# ---------- 목차 ----------
+
+TOC_BOOKMARK_BASE = 900000  # 양식 책갈피 id와 겹치지 않게
+
+
+def rebuild_toc(doc, text_width):
+    """양식 목차(TOC 필드)의 저장된 항목을 지금 본문 제목(Heading 1~3)으로 다시 만든다.
+
+    TOC 필드 코드는 그대로 두므로 Word에서 「필드 업데이트」를 해도 같은 결과가 나온다.
+    제목마다 책갈피(_TocBRnnnn)를 달고 항목은 그 책갈피로 가는 링크와 PAGEREF 필드로 만든다.
+    쪽 번호는 비워 두고, 열 때 필드 업데이트(updateFields)로 Word가 채운다.
+    돌려주는 값: [(번호, 제목, 쪽 번호 글자 요소)]
+    """
+    paras = [p for p in doc.paragraphs if p.style.name.lower().startswith('toc ') and p.style.name[-1].isdigit()]
+    if not paras:
+        print('경고: 목차를 못 찾아 그대로 둔다')
+        return []
+    first = paras[0]._p
+    # 필드 시작부(begin, instrText TOC, separate)는 첫 항목 앞에 있다
+    field_head = [copy.deepcopy(r) for r in first.findall(qn('w:r'))
+                  if r.find(qn('w:fldChar')) is not None or r.find(qn('w:instrText')) is not None]
+    # 단계별 문단 서식(스타일·탭·들여쓰기). 오른쪽 탭은 본문 폭(좁은 여백)에 맞춘다
+    right_tab = str(int(text_width / 635))  # EMU → twip
+    ppr = {}
+    for p in paras:
+        lv = int(p.style.name[-1])
+        if lv not in ppr:
+            pp = copy.deepcopy(p._p.pPr)
+            for t in pp.iter(qn('w:tab')):
+                if t.get(qn('w:val')) == 'right':
+                    t.set(qn('w:pos'), right_tab)
+            ppr[lv] = pp
+    anchor = paras[-1]._p.getnext()  # 필드 끝(end)이 든 문단 앞에 넣는다
+    for p in paras:
+        p._p.getparent().remove(p._p)
+
+    def run(text=None, tab=False, fld=None, instr=None):
+        r = OxmlElement('w:r')
+        if tab:
+            r.append(OxmlElement('w:tab'))
+        if fld:
+            f = OxmlElement('w:fldChar')
+            f.set(qn('w:fldCharType'), fld)
+            r.append(f)
+        if instr:
+            i = OxmlElement('w:instrText')
+            i.set(qn('xml:space'), 'preserve')
+            i.text = instr
+            r.append(i)
+        if text is not None:
+            t = OxmlElement('w:t')
+            t.set(qn('xml:space'), 'preserve')
+            t.text = text
+            r.append(t)
+        return r
+
+    entries = []
+    for k, (num, lv, el) in enumerate(number_headings(doc)):
+        if lv not in ppr:
+            continue
+        title = Paragraph(el, doc._body).text.strip()
+        name = f'_TocBR{k + 1:04d}'
+        bid = str(TOC_BOOKMARK_BASE + k)
+        bs = OxmlElement('w:bookmarkStart')
+        bs.set(qn('w:id'), bid)
+        bs.set(qn('w:name'), name)
+        be = OxmlElement('w:bookmarkEnd')
+        be.set(qn('w:id'), bid)
+        pPr = el.find(qn('w:pPr'))
+        (pPr.addnext(bs) if pPr is not None else el.insert(0, bs))
+        el.append(be)
+
+        p = OxmlElement('w:p')
+        p.append(copy.deepcopy(ppr[lv]))
+        if not entries:
+            for r in field_head:
+                p.append(r)
+        h = OxmlElement('w:hyperlink')
+        h.set(qn('w:anchor'), name)
+        h.set(qn('w:history'), '1')
+        page = run('')
+        for r in (run(f'{num}.'), run(tab=True), run(title), run(tab=True),
+                  run(fld='begin'), run(instr=f' PAGEREF {name} \\h '), run(fld='separate'),
+                  page, run(fld='end')):
+            h.append(r)
+        p.append(h)
+        anchor.addprevious(p)
+        entries.append((num, title, page.find(qn('w:t'))))
+    return entries
+
+
 def enable_update_fields(doc):
     settings = doc.settings.element
     if settings.find(qn('w:updateFields')) is None:
@@ -561,9 +671,13 @@ def main():
     for e in doc.element.body.iter(qn('w:p')):  # 내부 표시 속성 제거
         e.attrib.pop('gap', None)
     add_feedback_comments(doc, set(a.chapters))
+    toc = rebuild_toc(doc, text_width)
+    set_properties(doc)
     enable_update_fields(doc)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     doc.save(a.out)
+    if toc:
+        print(f'목차 {len(toc)}개 항목(쪽 번호는 Word에서 열 때 「예」를 누르면 채워진다)')
     print('wrote', a.out)
 
 
