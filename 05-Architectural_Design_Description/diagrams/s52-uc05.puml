@@ -4,6 +4,7 @@ hide footbox
 actor ":이용자 앱" as UA
 box ":대여·반납 서버" #ffffff
   participant ":대여·반납\nFront Controller" as FC
+  participant ":후속 작업\nFront Controller" as FC2
   participant ":예약 처리" as RV
   participant ":요금 결제" as PAY
   participant ":결제 승인" as AP
@@ -55,4 +56,22 @@ RV --> FC : 1.16 :예약결과
 deactivate RV
 FC --> UA : 1.17 :예약결과
 deactivate FC
+
+== A6 예약 만료(다른 작업자) ==
+[-> FC2 : 2.0 만료예약취소(기준시각: 시각): 취소건수
+activate FC2
+note right of FC2 : Timer가 주기마다 부른다
+FC2 -> RV : 2.1 만료예약취소(기준시각: 시각): 취소건수
+activate RV
+RV -> REC : 2.2 만료예약조회(기준시각: 시각): 예약ID[*]
+REC --> RV : 2.3 :예약ID[*]
+loop 만료 시각이 지난 "유효" 예약마다
+  RV -> REC : 2.4 예약취소기록(예약ID: ID): 결과
+  note right of REC : "만료"로 바꾸고 [유효 예약 수]를 1 줄인다.\n[예약 수수료]는 돌려주지 않는다
+  REC --> RV : 2.5 :결과
+end
+RV --> FC2 : 2.6 :취소건수
+deactivate RV
+[<-- FC2 : 2.7 :취소건수
+deactivate FC2
 @enduml
