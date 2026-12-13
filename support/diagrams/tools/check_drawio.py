@@ -5,6 +5,7 @@
   - 겹침: 서로를 품지 않는 두 도형(절대 좌표)이 겹치는지.
   - 선 겹침: 서로 다른 두 선이 같은 길을 겹쳐 지나는지(한 줄기로 모여 어느 선이 어디로 가는지 모르게 되는 것).
     직교선의 꺾임점이 없으면 draw.io 기본값(두 연결점의 가운데에서 꺾음)으로 어림한다.
+    같은 공(ball/socket 맞물림)으로 모이는 요구 선끼리는 겹쳐도 세지 않는다(한 인터페이스를 여럿이 쓰는 표기).
   - 글자 겹침: 선 이름·multiplicity 글자끼리, 또는 글자와 도형(묶음 제외)이 겹치는지(글자 폭은 어림).
   결과가 모두 0이어야 한다.
 """
@@ -136,6 +137,9 @@ def check(path):
     ids = sorted(paths)
     for i, a in enumerate(ids):
         for b in ids[i + 1:]:
+            tg = cells[a].get('target')
+            if tg == cells[b].get('target') and 'providedRequiredInterface' in (cells[tg].get('style') or ''):
+                continue  # 같은 공(맞물림)으로 모이는 요구 선들은 한 줄기로 모여도 된다
             if any(seg_overlap(s, t) for s in zip(paths[a], paths[a][1:]) for t in zip(paths[b], paths[b][1:])):
                 shared.append((a, b))
 
