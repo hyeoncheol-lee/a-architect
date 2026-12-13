@@ -13,7 +13,7 @@ box ":대여·반납 서버" #ffffff
 end box
 [-> FC2 : 2.0 할일처리시작(): 처리건수
 activate FC2
-note right of FC2 : Timer가 1초마다 부른다. 꺼내는 할 일은\n그림 5-7a의 1.19에서 반납 확정과 함께 남긴 것이다
+note right of FC2 : Timer가 1초마다 부른다. 꺼내는 할 일은\n그림 5-7의 1.19에서 반납 확정과 함께 남긴 것이다
 FC2 -> UFP : 2.1 이용요금결제시작(): 처리건수
 activate UFP
 UFP -> FREC : 2.2 할일꺼내기(종류: 할일종류, 개수: 정수): 할일[*]
