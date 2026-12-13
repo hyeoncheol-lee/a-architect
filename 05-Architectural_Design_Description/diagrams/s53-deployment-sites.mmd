@@ -1,0 +1,53 @@
+%% style: mono
+flowchart LR
+  APP["«external system»<br>이용자 앱·관리자 앱<br>{*}"]
+  RD["«external device»<br>인식 리더기<br>{75만 개}"]
+  subgraph P["주 데이터센터"]
+    PLB["load balancer<br>{2대(Active 1대, Hot spare 1대)}"]
+    PRS["대여·반납 서버<br>{N+1대}"]
+    PMS["장비 상태·관제 서버<br>{N+1대}"]
+    PDL["장비 연동 서버<br>{N+1대}"]
+    PMEM["메모리 저장소<br>{2대(Primary 1대, Replica 1대)}"]
+    PDB["대여·반납 DB<br>{2대(Primary 1대, Replica 1대)}"]
+    PMON["데이터센터 감시 서버<br>{2대(Active 1대, Hot spare 1대)}"]
+  end
+  subgraph S["예비 데이터센터"]
+    SLB["load balancer<br>{2대(Warm spare)}"]
+    SRS["대여·반납 서버<br>{N+1대(Warm spare)}"]
+    SMS["장비 상태·관제 서버<br>{N+1대(Warm spare)}"]
+    SDL["장비 연동 서버<br>{N+1대(Warm spare)}"]
+    SMEM["메모리 저장소<br>{2대(Warm spare)}"]
+    SDB["대여·반납 DB<br>{2대(Replica 2대)}"]
+    SMON["데이터센터 감시 서버<br>{2대(Active 1대, Hot spare 1대)}"]
+  end
+  subgraph T["제3 위치"]
+    ARB["중재 서버<br>{2대(Active 1대, Hot spare 1대)}"]
+  end
+  APP -->|"[*] HTTPS [1]"| PLB
+  RD -->|"[*] HTTPS [1]"| PLB
+  PDB -->|"[1] TCP/IP(매 건 동기 복제) [1]"| SDB
+  PMON -->|"[1] TCP/IP(heartbeat) [1]"| SMON
+  PMON -->|"[1] TCP/IP(heartbeat) [1]"| ARB
+  SMON -->|"[1] TCP/IP(heartbeat) [1]"| ARB
+  class PLB,PRS,PMS,PDL,PMEM,PDB,PMON,SLB,SRS,SMS,SDL,SMEM,SDB,SMON,ARB node
+  class APP,RD ext
+%% geo APP: 0 0
+%% geo RD: 0 4
+%% geo P: 10 0 8 23
+%% geo PLB: 1 2 6 2
+%% geo PRS: 1 5 6 2
+%% geo PMS: 1 8 6 2
+%% geo PDL: 1 11 6 2
+%% geo PMEM: 1 14 6 2
+%% geo PDB: 1 17 6 2
+%% geo PMON: 1 20 6 2
+%% geo S: 30 0 8 23
+%% geo SLB: 1 2 6 2
+%% geo SRS: 1 5 6 2
+%% geo SMS: 1 8 6 2
+%% geo SDL: 1 11 6 2
+%% geo SMEM: 1 14 6 2
+%% geo SDB: 1 17 6 2
+%% geo SMON: 1 20 6 2
+%% geo T: 20 25 8 5
+%% geo ARB: 1 2 6 2
