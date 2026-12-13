@@ -1,8 +1,14 @@
 %% style: mono
 flowchart TB
-  I1((I대여소조회))
-  I2((I관제))
+  I1((I점검주기))
+  I2((I대여소조회))
+  I3((I관제))
   subgraph L1["«layer» system interaction"]
+    subgraph FCP["점검 주기 Front Controller"]
+      fcp_i[" "]
+      fcp_chk[" "]
+      fcp_mem[" "]
+    end
     subgraph FC["조회·관제 Front Controller"]
       fc_i1[" "]
       fc_i2[" "]
@@ -13,6 +19,12 @@ flowchart TB
     end
   end
   subgraph L2["«layer» business logic"]
+    subgraph CHK["장비 점검"]
+      chk_p[" "]
+      chk_g[" "]
+      chk_m[" "]
+      chk_j[" "]
+    end
     subgraph STAT["현황 관제"]
       stat_p[" "]
       stat_ds[" "]
@@ -33,13 +45,25 @@ flowchart TB
       rlc_wr[" "]
     end
   end
+  subgraph L3["«layer» system access"]
+    subgraph DGW["장비 연동 Gateway"]
+      dgw_p[" "]
+      dgw_o[" "]
+    end
+  end
   subgraph L5["«layer» «sidecar» shared data access"]
-    subgraph DSR["장비 상태 읽기"]
-      dsr_p[" "]
-      dsr_o[" "]
+    subgraph MEM["장비 상태 관리"]
+      mem_1[" "]
+      mem_2[" "]
+      mem_3[" "]
+      mem_o[" "]
     end
   end
   subgraph L4["«layer» data access"]
+    subgraph JREC["판정 결과 기록 관리"]
+      jrec_p[" "]
+      jrec_o[" "]
+    end
     subgraph READ["현황 읽기"]
       rd_1[" "]
       rd_2[" "]
@@ -56,71 +80,105 @@ flowchart TB
   S1[" "]
   S2[" "]
   S3[" "]
-  I1 --- fc_i1
-  I2 --- fc_i2
+  S4[" "]
+  S5[" "]
+  I1 --- fcp_i
+  I2 --- fc_i1
+  I3 --- fc_i2
+  fcp_chk -->|"()I장비점검"| chk_p
+  fcp_mem -->|"()I장비상태기록"| mem_2
   fc_stat -->|"()I현황"| stat_p
   fc_look -->|"()I조회"| look_p
   fc_mnt -->|"()I정비대상"| mnt_p
   fc_rlc -->|"()I재배치"| rlc_p
-  stat_ds -->|"()I장비상태읽기"| dsr_p
+  chk_g -->|"()I장비상태"| dgw_p
+  chk_m -->|"()I장비상태기록"| mem_1
+  chk_j -->|"()I판정결과기록"| jrec_p
+  stat_ds -->|"()I장비상태읽기"| mem_3
   stat_rd -->|"()I현황기록"| rd_1
   look_rd -->|"()I현황기록"| rd_2
   mnt_rd -->|"()I현황기록"| rd_3
   rlc_rd -->|"()I현황기록"| rd_4
-  mnt_wr -->|"()I관리기록"| wr_1
-  rlc_wr -->|"()I관리기록"| wr_2
-  dsr_o --- S1
-  rd_o --- S2
-  wr_o --- S3
+  mnt_wr -->|"()I관리기록"| wr_2
+  rlc_wr -->|"()I관리기록"| wr_1
+  dgw_o --- S1
+  mem_o --- S2
+  jrec_o --- S3
+  rd_o --- S4
+  wr_o --- S5
   L1 -.-> L2
+  L2 -.-> L3
   L2 -.-> L5
   L2 -.-> L4
-  class L1,L2,L5,L4 layer
-  class FC,STAT,LOOK,MNT,RLC,DSR,READ,WR component
-  class fc_i1,fc_i2,fc_stat,fc_look,fc_mnt,fc_rlc,stat_p,stat_ds,stat_rd,look_p,look_rd,mnt_p,mnt_rd,mnt_wr,rlc_p,rlc_rd,rlc_wr,dsr_p,dsr_o,rd_1,rd_2,rd_3,rd_4,rd_o,wr_1,wr_2,wr_o port
-  class I1,I2 iface
-  class S1,S2,S3 socket
-%% geo L1: 0 3 50 8
-%% geo L2: 0 14 50 9
-%% geo L5: 0 28 12 8
-%% geo L4: 13 28 37 8
-%% geo FC: 2 3 42 2
-%% geo STAT: 2 4 11 2
-%% geo LOOK: 16 4 6 2
-%% geo MNT: 25 4 7 2
-%% geo RLC: 35 4 7 2
-%% geo DSR: 1 4 10 2
-%% geo READ: 1 4 21 2
-%% geo WR: 24 4 10 2
+  class L1,L2,L3,L5,L4 layer
+  class FCP,FC,CHK,STAT,LOOK,MNT,RLC,DGW,MEM,JREC,READ,WR component
+  class fcp_i,fcp_chk,fcp_mem,fc_i1,fc_i2,fc_stat,fc_look,fc_mnt,fc_rlc port
+  class chk_p,chk_g,chk_m,chk_j,stat_p,stat_ds,stat_rd,look_p,look_rd,mnt_p,mnt_rd,mnt_wr,rlc_p,rlc_rd,rlc_wr port
+  class dgw_p,dgw_o,mem_1,mem_2,mem_3,mem_o,jrec_p,jrec_o,rd_1,rd_2,rd_3,rd_4,rd_o,wr_1,wr_2,wr_o port
+  class I1,I2,I3 iface
+  class S1,S2,S3,S4,S5 socket
+%% geo L1: 0 3 86 8
+%% geo L2: 0 14 86 9
+%% geo L3: 0 28 10 8
+%% geo L5: 11 28 30 8
+%% geo L4: 42 28 44 8
+%% geo FCP: 2 3 23 2
+%% geo FC: 27 3 45 2
+%% geo CHK: 6 4 12 2
+%% geo STAT: 27 4 11 2
+%% geo LOOK: 45 4 6 2
+%% geo MNT: 56 4 8 2
+%% geo RLC: 68 4 8 2
+%% geo DGW: 1 4 8 2
+%% geo MEM: 1 4 28 2
+%% geo JREC: 2 4 10 2
+%% geo READ: 14 4 16 2
+%% geo WR: 32 4 8 2
+%% port fcp_i: top @7
+%% port fcp_chk: bottom @7
+%% port fcp_mem: bottom @22
 %% port fc_i1: top @10
-%% port fc_i2: top @28
-%% port fc_stat: bottom @4
-%% port fc_look: bottom @17
-%% port fc_mnt: bottom @26
-%% port fc_rlc: bottom @36
-%% port stat_p: top @4
-%% port stat_ds: bottom @6
-%% port stat_rd: bottom @10
-%% port look_p: top @3
+%% port fc_i2: top @30
+%% port fc_stat: bottom @1
+%% port fc_look: bottom @19
+%% port fc_mnt: bottom @30
+%% port fc_rlc: bottom @42
+%% port chk_p: top @3
+%% port chk_g: bottom @1
+%% port chk_m: bottom @6
+%% port chk_j: bottom @10
+%% port stat_p: top @1
+%% port stat_ds: bottom @2
+%% port stat_rd: bottom @8
+%% port look_p: top @1
 %% port look_rd: bottom @3
-%% port mnt_p: top @3
+%% port mnt_p: top @1
 %% port mnt_rd: bottom @2
-%% port mnt_wr: bottom @5
-%% port rlc_p: top @3
+%% port mnt_wr: bottom @6
+%% port rlc_p: top @1
 %% port rlc_rd: bottom @2
-%% port rlc_wr: bottom @5
-%% port dsr_p: top @7
-%% port dsr_o: bottom @4
-%% port rd_1: top @2
+%% port rlc_wr: bottom @7
+%% port dgw_p: top @6
+%% port dgw_o: bottom @4
+%% port mem_1: top @7
+%% port mem_2: top @12
+%% port mem_3: top @17
+%% port mem_o: bottom @14
+%% port jrec_p: top @3
+%% port jrec_o: bottom @5
+%% port rd_1: top @3
 %% port rd_2: top @7
-%% port rd_3: top @12
-%% port rd_4: top @17
-%% port rd_o: bottom @10
-%% port wr_1: top @2
-%% port wr_2: top @7
-%% port wr_o: bottom @5
-%% geo I1: 12 1
-%% geo I2: 30 1
+%% port rd_3: top @11
+%% port rd_4: top @15
+%% port rd_o: bottom @8
+%% port wr_1: top @1
+%% port wr_2: top @5
+%% port wr_o: bottom @4
+%% geo I1: 9 1
+%% geo I2: 37 1
+%% geo I3: 57 1
 %% geo S1: 5 38
-%% geo S2: 24 38
-%% geo S3: 42 38
+%% geo S2: 26 38
+%% geo S3: 49 38
+%% geo S4: 64 38
+%% geo S5: 78 38
