@@ -65,8 +65,12 @@ def read_chapter_md(ch):
             if m and m.group(2):
                 num = m.group(2)
                 if '.' not in num:
+                    # 장 제목 바로 아래 글(4장 머리말, 6장 본문)도 장 제목 뒤에 옮긴다
                     title = m.group(3).strip()
-                    cur = None
+                    cur = num
+                    if cur not in sections:
+                        sections[cur] = {'title': title, 'lines': [], 'base': base}
+                        order.append(cur)
                     continue
                 cur = num
                 sections[cur] = {'title': m.group(3).strip(), 'lines': [], 'base': base}
