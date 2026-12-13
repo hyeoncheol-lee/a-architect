@@ -116,24 +116,24 @@ flowchart TB
   class fc_i1,fc_i2,fc_rlc,fc_mnt,fc_look,fc_stat,fcp_i,fcp_div,rlc_p,rlc_wr,rlc_rd,mnt_p,mnt_wr,mnt_rd,look_p,look_rd,stat_p,stat_rd,stat_ds,div_p,div_chk,div_mem,chk_p,chk_j,chk_g,chk_m,wr_p,wr_o,rd_p,rd_o,jrec_p,jrec_o,dgw_p,dgw_o,mem_1,mem_3,mem_2,mem_o port
   class I1,I2,I3 iface
   class S1,S2,S3,S4,S5 socket
-%% geo L1: 1 3 52 6
-%% geo L2: 1 11 52 15
-%% geo L4: 1 28 26 9
-%% geo L3: 28 28 8 9
-%% geo L5: 37 28 16 9
+%% geo L1: 1 3 56 7
+%% geo L2: 1 12 56 15
+%% geo L4: 1 29 26 9
+%% geo L3: 28 29 8 9
+%% geo L5: 37 29 20 9
 %% geo FC: 1 3 30 2
 %% geo FCP: 38 3 12 2
 %% geo RLC: 1 4 5 2
 %% geo MNT: 9 4 5 2
 %% geo LOOK: 17 4 4 2
 %% geo STAT: 25 4 5 2
-%% geo DIV: 42 4 8 2
+%% geo DIV: 42 4 11 2
 %% geo CHK: 36 9 9 2
 %% geo WR: 5 5 4 2
 %% geo READ: 11 5 6 2
 %% geo JREC: 19 5 5 2
 %% geo DGW: 1 5 5 2
-%% geo MEM: 6 5 9 2
+%% geo MEM: 6 5 13 2
 %% port fc_i1: top @9
 %% port fc_i2: top @20
 %% port fc_rlc: bottom @2
@@ -155,7 +155,7 @@ flowchart TB
 %% port stat_ds: bottom @4
 %% port div_p: top @2
 %% port div_chk: bottom @2
-%% port div_mem: bottom @6
+%% port div_mem: bottom @10
 %% port chk_p: top @8
 %% port chk_j: bottom @1
 %% port chk_g: bottom @3
@@ -169,23 +169,23 @@ flowchart TB
 %% port dgw_p: top @3
 %% port dgw_o: bottom @2
 %% port mem_1: top @2
-%% port mem_3: top @4
-%% port mem_2: top @6
-%% port mem_o: bottom @4
-%% lane stat_ds: 18
-%% lane chk_j: 23
-%% lane chk_g: 24
-%% lane mnt_rd: 20
-%% lane look_rd: 21
-%% lane stat_rd: 22
-%% lane rlc_rd: 22
-%% lane rlc_wr: 23
-%% lane mnt_wr: 24
+%% port mem_3: top @6
+%% port mem_2: top @10
+%% port mem_o: bottom @6
+%% lane stat_ds: 19
+%% lane chk_j: 24
+%% lane chk_g: 25
+%% lane mnt_rd: 21
+%% lane look_rd: 22
+%% lane stat_rd: 23
+%% lane rlc_rd: 23
+%% lane rlc_wr: 24
+%% lane mnt_wr: 25
 %% geo I1: 45 1
 %% geo I2: 11 1
 %% geo I3: 22 1
-%% geo S1: 8 38
-%% geo S2: 14 38
-%% geo S3: 22 38
-%% geo S4: 31 38
-%% geo S5: 47 38
+%% geo S1: 8 39
+%% geo S2: 14 39
+%% geo S3: 22 39
+%% geo S4: 31 39
+%% geo S5: 49 39
