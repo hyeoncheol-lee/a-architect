@@ -23,7 +23,6 @@ flowchart TB
       fc2_fin["r결제마무리"]
       fc2_dmg["r파손점검"]
       fc2_ntf["r알림"]
-      fc2_db["r기록"]
     end
   end
   subgraph L2["«layer» business logic"]
@@ -103,7 +102,6 @@ flowchart TB
       rec2_2["p기록: I후속작업기록"]
       rec2_3["p기록: I후속작업기록"]
       rec2_4["p기록: I후속작업기록"]
-      rec2_5["p기록: I후속작업기록"]
       rec2_o["«SQL» rDB[1]"]
     end
   end
@@ -162,7 +160,6 @@ flowchart TB
   fin_db -->|"(-)I후속작업기록"| rec2_2
   dmg_db -->|"(-)I후속작업기록"| rec2_3
   ntf_db -->|"(-)I후속작업기록"| rec2_4
-  fc2_db -->|"(-)I후속작업기록"| rec2_5
   rt_lk -->|"(-)I잠금장치"| dgw_1
   rn_lk -->|"(-)I잠금장치"| dgw_2
   rn_dp -->|"(-)I안내표시"| dgw_3
@@ -182,10 +179,10 @@ flowchart TB
   L2 -.-> L4
   class L1,L2,L4,L3 layer
   class FC,FC2,RV,PAY,RT,RN,RL,UFP,FIN,DMG,NTF,PST,REC,REC2,DGW,PGW,PUSH component
-  class fc_i1,fc_i2,fc_i3,fc_rv,fc_rt,fc_rn,fc_rl,fc2_i1,fc2_i2,fc2_rv,fc2_ufp,fc2_fin,fc2_dmg,fc2_ntf,fc2_db port
+  class fc_i1,fc_i2,fc_i3,fc_rv,fc_rt,fc_rn,fc_rl,fc2_i1,fc2_i2,fc2_rv,fc2_ufp,fc2_fin,fc2_dmg,fc2_ntf port
   class rv_p,rv_x,rv_pay,rv_fee,rv_db,pay_p1,pay_f,pay_p2,pay_st,pay_db,pay_gw,rt_p,rt_pay,rt_db,rt_lk,rn_p,rn_db,rn_lk,rn_dp,rl_p,rl_db,rl_lk port
   class ufp_p,ufp_st,ufp_db,ufp_gw,fin_p,fin_st,fin_db,fin_gw,dmg_p,dmg_db,dmg_cam,ntf_p,ntf_db,ntf_push,pst_p1,pst_p2,pst_p3,pst_db port
-  class rec_1,rec_2,rec_3,rec_4,rec_5,rec_6,rec_o,rec2_1,rec2_2,rec2_3,rec2_4,rec2_5,rec2_o port
+  class rec_1,rec_2,rec_3,rec_4,rec_5,rec_6,rec_o,rec2_1,rec2_2,rec2_3,rec2_4,rec2_o port
   class dgw_1,dgw_2,dgw_3,dgw_4,dgw_5,dgw_o,pgw_1,pgw_2,pgw_3,pgw_o,push_p,push_o port
   class I1,I2,I3,I4,I5 iface
   class S1,S2,S3,S4,S5 socket
@@ -224,7 +221,6 @@ flowchart TB
 %% port fc2_fin: bottom @18
 %% port fc2_dmg: bottom @31
 %% port fc2_ntf: bottom @41
-%% port fc2_db: bottom @52
 %% port rv_p: top @1
 %% port rv_x: top @6
 %% port rv_pay: right @1
@@ -276,7 +272,6 @@ flowchart TB
 %% port rec2_2: top @6
 %% port rec2_3: top @10
 %% port rec2_4: top @17
-%% port rec2_5: top @21
 %% port rec2_o: bottom @14
 %% port dgw_1: top @6
 %% port dgw_2: top @10

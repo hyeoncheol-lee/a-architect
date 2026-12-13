@@ -6,8 +6,7 @@ flowchart TB
   subgraph L1["«layer» system interaction"]
     subgraph FCP["점검 주기 Front Controller"]
       fcp_i["p점검주기: I점검주기"]
-      fcp_chk["r장비점검"]
-      fcp_mem["r장비상태기록"]
+      fcp_div["r점검분담"]
     end
     subgraph FC["조회·관제 Front Controller"]
       fc_i1["«REST» p대여소조회: I대여소조회"]
@@ -19,6 +18,11 @@ flowchart TB
     end
   end
   subgraph L2["«layer» business logic"]
+    subgraph DIV["점검 분담"]
+      div_p["p점검분담: I점검분담"]
+      div_chk["r장비점검"]
+      div_mem["r서버상태표"]
+    end
     subgraph CHK["장비 점검"]
       chk_p["p장비점검: I장비점검"]
       chk_g["r장비상태"]
@@ -54,7 +58,7 @@ flowchart TB
   subgraph L5["«layer» «sidecar» shared data access"]
     subgraph MEM["장비 상태 관리"]
       mem_1["p장비상태기록: I장비상태기록"]
-      mem_2["p장비상태기록: I장비상태기록"]
+      mem_2["p서버상태표: I서버상태표"]
       mem_3["p장비상태읽기: I장비상태읽기"]
       mem_o["«TCP» r메모리저장소[1]"]
     end
@@ -85,8 +89,9 @@ flowchart TB
   I1 --- fcp_i
   I2 --- fc_i1
   I3 --- fc_i2
-  fcp_chk -->|"(-)I장비점검"| chk_p
-  fcp_mem -->|"(-)I장비상태기록"| mem_2
+  fcp_div -->|"(-)I점검분담"| div_p
+  div_chk -->|"(-)I장비점검"| chk_p
+  div_mem -->|"(-)I서버상태표"| mem_2
   fc_stat -->|"(-)I현황"| stat_p
   fc_look -->|"(-)I조회"| look_p
   fc_mnt -->|"(-)I정비대상"| mnt_p
@@ -111,41 +116,44 @@ flowchart TB
   L2 -.-> L5
   L2 -.-> L4
   class L1,L2,L3,L5,L4 layer
-  class FCP,FC,CHK,STAT,LOOK,MNT,RLC,DGW,MEM,JREC,READ,WR component
-  class fcp_i,fcp_chk,fcp_mem,fc_i1,fc_i2,fc_stat,fc_look,fc_mnt,fc_rlc port
-  class chk_p,chk_g,chk_m,chk_j,stat_p,stat_ds,stat_rd,look_p,look_rd,mnt_p,mnt_rd,mnt_wr,rlc_p,rlc_rd,rlc_wr port
+  class FCP,FC,DIV,CHK,STAT,LOOK,MNT,RLC,DGW,MEM,JREC,READ,WR component
+  class fcp_i,fcp_div,fc_i1,fc_i2,fc_stat,fc_look,fc_mnt,fc_rlc port
+  class div_p,div_chk,div_mem,chk_p,chk_g,chk_m,chk_j,stat_p,stat_ds,stat_rd,look_p,look_rd,mnt_p,mnt_rd,mnt_wr,rlc_p,rlc_rd,rlc_wr port
   class dgw_p,dgw_o,mem_1,mem_2,mem_3,mem_o,jrec_p,jrec_o,rd_1,rd_2,rd_3,rd_4,rd_o,wr_1,wr_2,wr_o port
   class I1,I2,I3 iface
   class S1,S2,S3,S4,S5 socket
-%% geo L1: 0 3 86 8
-%% geo L2: 0 14 86 9
-%% geo L3: 0 28 10 8
-%% geo L5: 11 28 30 8
-%% geo L4: 42 28 44 8
+%% geo L1: 0 3 90 8
+%% geo L2: 0 14 90 9
+%% geo L3: 36 28 10 8
+%% geo L5: 0 28 35 8
+%% geo L4: 47 28 43 8
 %% geo FCP: 2 3 23 2
-%% geo FC: 27 3 45 2
-%% geo CHK: 6 4 12 2
-%% geo STAT: 27 4 11 2
-%% geo LOOK: 45 4 6 2
-%% geo MNT: 56 4 8 2
-%% geo RLC: 68 4 8 2
+%% geo FC: 31 3 45 2
+%% geo DIV: 1 4 8 2
+%% geo CHK: 17 4 11 2
+%% geo STAT: 31 4 11 2
+%% geo LOOK: 49 4 6 2
+%% geo MNT: 60 4 8 2
+%% geo RLC: 72 4 8 2
 %% geo DGW: 1 4 8 2
-%% geo MEM: 1 4 28 2
+%% geo MEM: 1 4 33 2
 %% geo JREC: 2 4 10 2
 %% geo READ: 14 4 16 2
 %% geo WR: 32 4 8 2
 %% port fcp_i: top @7
-%% port fcp_chk: bottom @7
-%% port fcp_mem: bottom @22
+%% port fcp_div: bottom @1
 %% port fc_i1: top @10
 %% port fc_i2: top @30
 %% port fc_stat: bottom @1
 %% port fc_look: bottom @19
 %% port fc_mnt: bottom @30
 %% port fc_rlc: bottom @42
-%% port chk_p: top @3
-%% port chk_g: bottom @1
-%% port chk_m: bottom @6
+%% port div_p: top @2
+%% port div_chk: right @1
+%% port div_mem: bottom @7
+%% port chk_p: left @1
+%% port chk_g: bottom @6
+%% port chk_m: bottom @1
 %% port chk_j: bottom @10
 %% port stat_p: top @1
 %% port stat_ds: bottom @2
@@ -160,11 +168,11 @@ flowchart TB
 %% port rlc_wr: bottom @7
 %% port dgw_p: top @6
 %% port dgw_o: bottom @4
-%% port mem_1: top @7
-%% port mem_2: top @12
-%% port mem_3: top @17
-%% port mem_o: bottom @14
-%% port jrec_p: top @3
+%% port mem_1: top @17
+%% port mem_2: top @7
+%% port mem_3: top @32
+%% port mem_o: bottom @16
+%% port jrec_p: top @1
 %% port jrec_o: bottom @5
 %% port rd_1: top @3
 %% port rd_2: top @7
@@ -175,10 +183,10 @@ flowchart TB
 %% port wr_2: top @5
 %% port wr_o: bottom @4
 %% geo I1: 9 1
-%% geo I2: 37 1
-%% geo I3: 57 1
-%% geo S1: 5 38
-%% geo S2: 26 38
-%% geo S3: 49 38
-%% geo S4: 64 38
-%% geo S5: 78 38
+%% geo I2: 41 1
+%% geo I3: 61 1
+%% geo S1: 41 38
+%% geo S2: 17 38
+%% geo S3: 54 38
+%% geo S4: 69 38
+%% geo S5: 83 38
