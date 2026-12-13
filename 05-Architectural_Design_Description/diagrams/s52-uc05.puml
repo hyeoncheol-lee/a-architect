@@ -57,7 +57,7 @@ deactivate RV
 FC --> UA : 1.17 :예약결과
 deactivate FC
 
-== A6 예약 만료(다른 작업자) ==
+== UC-08 예약 자동 취소(Timer, 다른 작업자) ==
 [-> FC2 : 2.0 만료예약취소(기준시각: 시각): 취소건수
 activate FC2
 note right of FC2 : Timer가 주기마다 부른다

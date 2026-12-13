@@ -154,7 +154,7 @@ for i, q in enumerate(top, 1):
     if not h or h.group(1) != q or h.group(2).strip() != QA[q]['title']:
         bad('A14 QA-4장', f'4.{i} 제목 「{h.group(0) if h else "없음"}」이 {q} 「{QA[q]["title"]}」와 다름')
     for sec in ('Design Goal', 'Design Approach List', 'Decision'):
-        if not re.search(rf'^### 4\.{i}\.\d+ {sec}$', t, re.M):
+        if not re.search(rf'^### 4\.{i}\.\d+ {sec}( \(DD-\d+\))?$', t, re.M):
             bad('A14 QA-4장', f'4.{i}에 「{sec}」 절이 없음')
     for r in rows(t):
         if len(r) > 2 and re.match(r'QA-\d+$', r[0]):
@@ -173,6 +173,8 @@ body = {}
 for f in sorted(glob.glob(os.path.join(R, '0[1-5]-*/*.md'))):
     body[os.path.relpath(f, R).replace('\\', '/')] = open(f, encoding='utf-8').read()
 known = set(BG) | set(SF) | set(UCD) | set(QA)
+for t in body.values():
+    known |= set(re.findall(r'^### 4\.\d+\.\d+ Decision \((DD-\d+)\)$', t, re.M))
 captions = {}
 for f, t in body.items():
     for m in re.finditer(r'^\*\*그림 (\d+-\d+) ', t, re.M):

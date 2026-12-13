@@ -5,12 +5,14 @@ flowchart TB
   LB["load balancer<br>{2대(Active 1대, Hot spare 1대)}"]
   SV["처리 서버 묶음<br>{N+1대}<br>(우선순위 대기열 1~3순위)"]
   DB["DB<br>{2대(Primary 1대, Replica 1대)}"]
-  PG["«external system»<br>결제대행·푸시 알림<br>{1}"]
+  PG["«external system»<br>결제대행 시스템<br>{1..*}"]
+  PUSH["«external system»<br>푸시 알림 서비스<br>{2}"]
   APP -->|"[*] HTTPS [1]"| LB
   DEV -->|"[*] HTTPS [1]"| LB
   LB -->|"[1] HTTPS [*]"| SV
   SV -->|"[*] TCP/IP [1]"| DB
   SV -->|"[*] TCP/IP [*]"| DEV
-  SV -->|"[*] HTTPS [1]"| PG
+  SV -->|"[*] HTTPS [1..*]"| PG
+  SV -->|"[*] HTTPS [2]"| PUSH
   class LB,SV,DB node
-  class APP,DEV,PG ext
+  class APP,DEV,PG,PUSH ext
