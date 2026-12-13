@@ -58,6 +58,9 @@
        - 자리 지정: `%% geo <id>: x y [w h]` (40 단위, 부모 기준). 한 부모의 자식이 모두 지정되면
          머메이드 배치 대신 그 자리에 둔다(w h는 subgraph 크기, 작은 도형은 x y가 중심).
          지정된 layer들은 폭 맞추기(align_layers)를 하지 않는다
+       - 공 같이 쓰기(흑백 "()"): 같은 제공 port에 같은 이름으로 이어진 요구 선이 여럿이면 공(ball/socket)을
+         하나만 그리고(제공 port 가까이), 요구 선들은 그 공 위의 한 가로 줄에서 모여 공으로 들어간다.
+         check_drawio.py는 같은 공으로 모이는 선끼리의 겹침을 세지 않는다. 선이 하나뿐인 그림은 결과가 같다
        - 갈라 그린 맞물림(Strict용): 선 글자 `"(-)이름"`은 요구 port 바깥에 반원(socket), 제공 port
          바깥에 공(ball)을 따로 두고 반원 → 공을 점선 화살표로 잇는다(이름은 공 옆)
 """
@@ -1500,7 +1503,7 @@ def _build(src, lay, title, shifts=()):
             gx0, gy0 = absxy(g)
             split_rims += [(gy0, gx0, gx0 + geo[g][2]), (gy0 + geo[g][3], gx0, gx0 + geo[g][2])]
 
-    def pick_y(sx, cx, sy, cy):
+    def pick_y(sx, cx, sy, cy, near_end=False):
         """세로로 마주 보는 두 점을 잇는 가로 구간 자리: 앞서 정한 가로 구간·컴포넌트 상자·글자·묶음 경계선과
         겹치지 않는 40 격자 줄 가운데 한가운데에 가까운 것."""
         lo, hi = sorted((sy, cy))
@@ -1514,7 +1517,7 @@ def _build(src, lay, title, shifts=()):
             if any(abs(y - by_) < 10 and bx0 < x1 and bx1 > x0 for by_, bx0, bx1 in split_rims):
                 return False
             return not any(b_[0] < x1 and b_[2] > x0 and b_[1] < y + 2 and b_[3] > y - 2 for b_ in boxes)
-        ys = sorted(range(int(lo // G) * G + G, int(hi), G), key=lambda y: abs(y - mid))
+        ys = sorted(range(int(lo // G) * G + G, int(hi), G), key=lambda y: abs(y - (cy if near_end else mid)))
         my = next((y for y in ys if free(y)), r40(mid))
         split_used.append((my, x0, x1))
         return my
@@ -1561,6 +1564,12 @@ def _build(src, lay, title, shifts=()):
         asm_obst.append((cx - SMALL / 2 - 4, cy - SMALL / 2 - 4, cx + SMALL / 2 + 10 + text_w(name), cy + SMALL / 2 + 4))
         asm_obst.append((sx - SMALL / 2 - 4, sy - SMALL / 2 - 4, sx + SMALL / 2 + 4, sy + SMALL / 2 + 4))
 
+    # 같은 제공 port·같은 이름의 맞물림이 여럿이면 공 하나를 같이 쓴다(요구 선들이 한 공에서 만난다)
+    shared_n = {}
+    for e, a, b in asm:
+        if e['label'].startswith('()'):
+            shared_n[(b, e['label'][2:].strip())] = shared_n.get((b, e['label'][2:].strip()), 0) + 1
+    shared_ball = {}  # (b, 이름) -> [공 id, cx, cy, 가로 줄 y]
     for j, (e, a, b) in enumerate(asm):
         ax, ay = absxy(a)
         bx, by = absxy(b)
@@ -1621,18 +1630,27 @@ def _build(src, lay, title, shifts=()):
                     if lx == hx and ly < gy1 and hy > gy0 and min(abs(lx - gx0), abs(lx - gx1)) < 10:
                         n += 1
                 return n
+            sk = (b, e['label'][2:].strip())
+            shared = MONO and shared_n.get(sk, 0) > 1
             cands = list(range(G, max(G, int(dist) - G) + 1, G))
+            if shared:  # 공은 제공 port 가까이(요구 선들이 그 위에서 모이게)
+                cands = cands[:2]
             off = max(cands, key=lambda o: (-seg_hits(bx + nx_ * (SMALL / 2 + 9), by + ny_ * (SMALL / 2 + 9),
                                                      bx + nx_ * o, by + ny_ * o),
                                             min(border_gap(bx + nx_ * o, by + ny_ * o), 60), -o))
             cx, cy = bx + nx_ * off, by + ny_ * off
+            reuse = shared and sk in shared_ball
+            bus = None
+            if reuse:
+                k0, cx, cy, bus = shared_ball[sk]
             d = {'top': 'north', 'bottom': 'south', 'left': 'west', 'right': 'east'}[sb_]
             name = e['label'][2:].strip()
             k = f'asm{j + 1}'
             lpos = ('labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;'
                     if not (sb_ in ('left', 'right') and (a in PORTDIR or b in PORTDIR)) else
                     'labelPosition=center;verticalLabelPosition=top;align=center;verticalAlign=bottom;')  # 가로 선: 이름은 공 위
-            cells.append(f'<mxCell id="{k}" value="{esc(name)}" style="shape=providedRequiredInterface;html=1;direction={d};'
+            if not reuse:
+              cells.append(f'<mxCell id="{k}" value="{esc(name)}" style="shape=providedRequiredInterface;html=1;direction={d};'
                          f'fillColor=#ffffff;strokeColor=#000000;{lpos}labelBackgroundColor=#ffffff;{FONT}" vertex="1" parent="1">'
                          f'<mxGeometry x="{cx - SMALL / 2:g}" y="{cy - SMALL / 2:g}" width="{SMALL}" height="{SMALL}" as="geometry"/></mxCell>')
             # 요구 포트 → 공: 포트 변에서 수직으로 나가 직각으로 꺾는다(꺾임점을 직접 준다)
@@ -1642,10 +1660,20 @@ def _build(src, lay, title, shifts=()):
             if ny_ != 0 and nrm[sa_][1] != 0:      # 둘 다 세로: 컴포넌트를 피하는 길을 찾는다
                 sy = nrm[sa_][1]
                 ey = cy - ny_ * SMALL / 2           # 공에 닿는 점
+                if reuse:  # 같이 쓰는 공: 그 공 둘레(공·공 이름)는 장애물에서 뺀다
+                    own = (cx - SMALL / 2 - 4, cy - SMALL / 2 - 4, cx + SMALL / 2 + 10 + text_w(name), cy + SMALL / 2 + 4)
+                    asm_obst[:] = [o for o in asm_obst if o != own]
                 tail = abs(pax - cx) < 1 and not seg_hits(pax, pay + sy * 9, pax, ey)
                 if not tail and (a in PORTDIR or b in PORTDIR):  # 자리 지정 그림: 가로 구간 한 번만
-                    pts = [(pax, pick_y(pax, cx, pay + sy * G, ey - sy * G / 2)), (cx, None)]
-                    pts[1] = (cx, pts[0][1])
+                    lo_, hi_ = sorted((pay + sy * G, ey - sy * G / 2))
+                    if reuse and bus is not None and lo_ <= bus <= hi_:  # 같이 쓰는 공: 앞 선의 가로 줄을 함께 탄다
+                        my_ = bus
+                        split_used.append((bus, min(pax, cx), max(pax, cx)))
+                    else:
+                        my_ = pick_y(pax, cx, pay + sy * G, ey - sy * G / 2, near_end=shared)
+                    if shared:
+                        bus = my_
+                    pts = [(pax, my_), (cx, my_)]
                 elif not tail:
                     best = None
                     lo_x = min(pax, cx) - 6 * G
@@ -1687,9 +1715,16 @@ def _build(src, lay, title, shifts=()):
                 (x0, y0), (x1, y1) = line[q], line[q + 1]
                 asm_obst.append((min(x0, x1) - 8, min(y0, y1) - 8, max(x0, x1) + 8, max(y0, y1) + 8))
             asm_obst.append((min(bx, cx) - 8, min(by, cy) - 8, max(bx, cx) + 8, max(by, cy) + 8))
+            if shared:
+                if not reuse:
+                    k0 = k
+                shared_ball[sk] = [k0, cx, cy, bus]
             cells.append(f'<mxCell id="{k}a" value="" style="edgeStyle=none;rounded=0;html=1;endArrow=none;'
-                         f'exitX={ex_};exitY={ey_};exitPerimeter=0;{EDGE_C}" edge="1" parent="1" source="{a}" target="{k}">'
+                         f'exitX={ex_};exitY={ey_};exitPerimeter=0;{EDGE_C}" edge="1" parent="1" source="{a}" '
+                         f'target="{k0 if shared else k}">'
                          f'<mxGeometry relative="1" as="geometry"><Array as="points">{arr}</Array></mxGeometry></mxCell>')
+            if reuse:
+                continue
             cells.append(f'<mxCell id="{k}b" value="" style="edgeStyle=none;rounded=0;html=1;endArrow=none;{EDGE_C}" '
                          f'edge="1" parent="1" source="{k}" target="{b}"><mxGeometry relative="1" as="geometry"/></mxCell>')
             continue
