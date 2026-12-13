@@ -12,7 +12,7 @@ flowchart LR
     PMON["데이터센터 감시 서버<br>{2대(Active 1대, Hot spare 1대)}"]
   end
   subgraph S["예비 데이터센터"]
-    SLB["load balancer<br>{2대(Warm spare)}"]
+    SLB["load balancer<br>{2대(Active 1대, Hot spare 1대)}"]
     SRS["대여·반납 서버<br>{N+1대(Warm spare)}"]
     SMS["장비 상태·관제 서버<br>{N+1대(Warm spare)}"]
     SDL["장비 연동 서버<br>{N+1대(Warm spare)}"]
