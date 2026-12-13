@@ -1,4 +1,4 @@
-"""1~4장 추적(traceability) 기계 점검. 결과: study-docs/traceability-matrix.md
+"""1~5장 추적(traceability) 기계 점검. 결과: study-docs/traceability-matrix.md
 사용: python -X utf8 study-docs/tools/trace_check.py"""
 import re, glob, os
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -170,7 +170,7 @@ for i, q in enumerate(top, 1):
 
 # ---------- 전체: ID·참조 ----------
 body = {}
-for f in sorted(glob.glob(os.path.join(R, '0[1-4]-*/*.md'))):
+for f in sorted(glob.glob(os.path.join(R, '0[1-5]-*/*.md'))):
     body[os.path.relpath(f, R).replace('\\', '/')] = open(f, encoding='utf-8').read()
 known = set(BG) | set(SF) | set(UCD) | set(QA)
 captions = {}
@@ -194,13 +194,60 @@ for f, t in body.items():
             bad('참조', f'{f}: 「{m.group(0)}」 대상 절이 없음')
         elif not re.search(rf'^\| {m.group(2)} ', body[tf], re.M):
             bad('참조', f'{f}: 「{m.group(0)}」 위험이 {tf}에 없음')
-for ch in ('2', '3', '4'):
+# ---------- 5장 (A16·A17) ----------
+D5 = '05-Architectural_Design_Description/'
+COMP, BLC, OPS = {}, {}, set()  # 컴포넌트 -> 노드, 노드 -> BL 컴포넌트, operation 이름
+for f in sorted(glob.glob(os.path.join(R, D5, '5.1.*.md'))):
+    t = open(f, encoding='utf-8').read()
+    m = re.search(r'^### 5\.1\.\d+ (.+)$', t, re.M)
+    node = m.group(1).strip() if m else os.path.basename(f)
+    layer, comp = '', ''
+    for r in rows(t):
+        if len(r) < 5 or r[0] == 'Layer':
+            continue
+        layer = r[0] or layer
+        comp = re.sub(r'\s*\{.*\}', '', r[1]).strip() or comp
+        COMP[comp] = node
+        if layer == 'business logic':
+            BLC.setdefault(node, set()).add(comp)
+        OPS.update(re.findall(r'(?:^|<br>)\s*([^\s<(:]+)\(', r[4]))
+# A17: 5.3 Deployed BL Components ↔ 5.1 BL 컴포넌트
+dep = {}
+for r in rows(rd(D5 + '5.3-deployment-view.md')):
+    if len(r) == 3 and r[0] != 'Name':
+        nm = re.sub(r'\s*\{.*\}', '', r[0]).strip()
+        if nm in BLC:
+            dep[nm] = {c.strip() for c in r[2].split(',')}
+for n, cs in BLC.items():
+    if n not in dep:
+        bad('A17 5.1-5.3', f'5.3 표에 노드 「{n}」 행이 없음')
+        continue
+    for c in sorted(cs - dep[n]):
+        bad('A17 5.1-5.3', f'{n}: 5.1 BL 컴포넌트 「{c}」가 5.3 Deployed BL Components에 없음')
+    for c in sorted(dep[n] - cs):
+        bad('A17 5.1-5.3', f'{n}: 5.3의 「{c}」가 5.1 BL 컴포넌트에 없음')
+# A16: 상위 UC마다 5.2 그림, lifeline = 5.1 컴포넌트, message = operation
+for u in ['UC-01', 'UC-02', 'UC-03', 'UC-04', 'UC-05']:
+    if not glob.glob(os.path.join(R, D5, f'5.2.*-{u}.md')):
+        bad('A16 UC-5.2', f'{u}의 5.2 Sequence 절이 없음')
+for f in sorted(glob.glob(os.path.join(R, D5, 'diagrams/s52-*.puml'))):
+    t = open(f, encoding='utf-8').read()
+    b = os.path.basename(f)
+    for nm in re.findall(r'^\s*participant\s+"?:([^"\n]+?)"?\s+as\s', t, re.M):
+        nm = nm.replace('\\n', ' ').strip()
+        if nm not in COMP:
+            bad('A16 lifeline', f'{b}: lifeline 「{nm}」가 5.1 Component List에 없음')
+    for op in re.findall(r'^\s*\w+\s+-+>>?\s+\w+\s*:\s*\d+(?:\.\d+)+\s+([^\s(:]+)\(', t, re.M):
+        if op not in OPS:
+            bad('A16 message', f'{b}: operation 「{op}」가 5.1 Provided Interfaces 설명에 없음')
+
+for ch in ('2', '3', '4', '5'):
     ns = sorted(int(k.split('-')[1]) for k in captions if k.startswith(ch + '-'))
     if ns and ns != list(range(1, len(ns) + 1)):
         bad('참조', f'{ch}장 그림 번호가 연속이 아님: {ns}')
 
 # ---------- 출력 ----------
-L = ['# 1~4장 추적표(기계 점검 결과, 작업 자료)', '',
+L = ['# 1~5장 추적표(기계 점검 결과, 작업 자료)', '',
      '`study-docs/tools/trace_check.py`가 만든다. 다시 만들 때는 스크립트를 실행한다.', '',
      '## 1. BG → SF → QA → 4장', '', '| BG | 중요도 | SF | QA(순위) | 4장 |', '|---|---|---|---|---|']
 for b, v in BG.items():
@@ -235,7 +282,8 @@ else:
 L += ['', '## 7. 기계로 보지 못한 것(2단계 의미 대조 대상)', '',
       '- A1·A3: 1.1 문제 ↔ 1.2 애로사항 ↔ 1.3 BG의 내용 대응(BG 표에 문제 ID 칸이 없음)',
       '- SF → UC: 양식의 UC 명세에 SF 칸이 없다. QA로 이어지지 않는 SF(SF-05·07·10)의 UC는 SF_UC_MANUAL에 내용으로 확인해 적었다',
-      '- A6 인터페이스 방향, A9 가정 수치, A10 EE 품질 수준, A11 목표치 도출, A13 공유 데이터 이름, A14 Design Goal 내용']
+      '- A6 인터페이스 방향, A9 가정 수치, A10 EE 품질 수준, A11 목표치 도출, A13 공유 데이터 이름, A14 Design Goal 내용',
+      '- A15 4장 선택안·단점 대책이 5장 View에 그려졌는지, A18 2.1.1 인터페이스 ↔ 5.3 Communication Path(그림 내용)']
 open(os.path.join(R, 'study-docs/traceability-matrix.md'), 'w', encoding='utf-8').write('\n'.join(L) + '\n')
 print(f'issues={len(issues)}')
 for c, m in issues:
