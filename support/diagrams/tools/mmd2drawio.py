@@ -23,6 +23,8 @@
        - 선 글자 "()이름": 요구(시작 쪽)·제공(끝 쪽) 인터페이스를 ball/socket으로 맞물려 가운데에 그린다
        - 선 글자 "[a] 이름 [b]": 양 끝 multiplicity(a는 시작 쪽, b는 끝 쪽). 이름은 가운데
     9) 4·5장용 표기(추가, 기존 그림의 결과는 바뀌지 않는다)
+       - 노드 사이 선 고르기: `%% route: nodes` 줄이 있으면 3D 노드 subgraph(서버·DB) 사이 선도 흑백 경로 고르기로
+         꺾임점을 정한다(없으면 draw.io 자동 경로, 예전 그림은 그대로)
        - 흑백: 원본 어디엔가 `%% style: mono` 줄(첫 줄 권장)이 있으면 흰 채움·검은 선으로 그린다.
          화살촉은 열린 화살표(UML 의존·통신 경로), 이름 줄(«…»·{…}가 아닌 줄)은 굵게 쓴다.
          node subgraph는 이름 칸 아래에 가로줄을 긋는다(UML 노드의 이름 칸).
@@ -91,6 +93,7 @@ ARCH_SHAPES = ('node', 'component', 'artifact', 'port', 'iface',
                'exenv', 'ext', 'idef', 'enum', 'socket')  # 배치도·구조도 노드 모양
 CLASSIFIER = ('idef', 'enum')  # «interface»·«enumeration» 상자(이름 칸 + 내용 칸)
 MONO = False  # `%% style: mono`: 4·5장 흑백 그림(build에서 정한다)
+ROUTE_NODES = False  # `%% route: nodes`: 3D 노드 subgraph 사이 선도 흑백 경로 고르기로 꺾는다
 PORTDIR = {}  # `%% port`: n_<port> -> (side, order, absolute)
 GEO = {}      # `%% geo`: <id> -> (x, y, w, h) 40 단위
 LANE = {}     # `%% lane`: n_<요구 port> -> 가로 구간 y(40 단위, 그림 절대 좌표)
@@ -829,7 +832,9 @@ def route_mono(edges, frac, layer_y, items, geo, gkind, absxy, point):
         shp = {items[a].get('shape'), items[b].get('shape')}
         ax = 0 if {sa, sb} == {'left', 'right'} else (1 if {sa, sb} == {'top', 'bottom'} else None)
         sg = 1 if sa in ('right', 'bottom') else -1
-        ok = (ax is not None and items[a]['kind'] == 'node' and items[b]['kind'] == 'node' and
+        def solid_end(k):  # 노드 또는 3D 노드 subgraph(배치도의 서버·DB)
+            return items[k]['kind'] == 'node' or (ROUTE_NODES and items[k]['kind'] == 'group' and gkind.get(k[2:]) == 'node')
+        ok = (ax is not None and solid_end(a) and solid_end(b) and
               shp not in ({'port', 'socket'}, {'port', 'iface'}) and not shp <= set(UML_SHAPES) and
               (P1[ax] - P0[ax]) * sg >= 2 * G)
         straight = abs(P0[0] - P1[0]) < 0.5 or abs(P0[1] - P1[1]) < 0.5
@@ -1019,8 +1024,9 @@ def build(src, lay, title):
 
 
 def _build(src, lay, title, shifts=()):
-    global MONO
+    global MONO, ROUTE_NODES
     MONO = bool(re.search(r'^\s*%%\s*style:\s*mono\s*$', src, re.M))
+    ROUTE_NODES = bool(re.search(r'^\s*%%\s*route:\s*nodes\s*$', src, re.M))
     PORTDIR.clear()
     GEO.clear()
     LANE.clear()
