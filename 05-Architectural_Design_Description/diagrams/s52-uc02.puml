@@ -22,32 +22,35 @@ else 처음 받은 요청
   REC --> RP : 1.5 :결제건[*]
   opt A4 미결제 요금 있음
     ref over RP, PAY : UC-03 미결제 요금 결제
-    note right of PAY : 남은 건이 있으면 거절하고\n남은 금액을 대여결과에 담는다
   end
-  RP -> REC : 1.6 대여확보(회원ID: ID, 자전거ID: ID): 확보결과
-  note right of REC : A1 예약이 있으면\n유효 예약 수도 함께 줄인다
-  REC --> RP : 1.7 :확보결과
-  alt A2·A3·A5 대여할 수 없음
-    note right of RP : 거절 사유(대여 불가 상태, 주변 대여소,\n현재 대여 정보)를 대여결과에 담는다
-  else 확보됨
-    RP -> DGW : 1.8 해제(거치대ID: ID): 잠금결과
-    activate DGW
-    ref over DGW : 장비 명령 실행
-    DGW --> RP : 1.9 :잠금결과
-    deactivate DGW
-    alt E1 해제 실패·무응답 3초
-      RP -> REC : 1.10 대여확보취소(대여ID: ID): 결과
-      REC --> RP : 1.11 :결과
-      opt 무응답
-        RP -> REC : 1.12 잠금무응답기록(거치대ID: ID): 결과
-        note right of REC : 반복되면 거치대를\n「고장 의심」으로 둔다
-        REC --> RP : 1.13 :결과
+  alt A4 결제 거절로 [미결제 요금]이 남음
+    note right of RP : 거절 결과와 남은 금액을\n대여결과에 담아 돌려주고 끝낸다
+  else 미결제 없음·모두 승인·"결제 확인 필요"
+    RP -> REC : 1.6 대여확보(회원ID: ID, 자전거ID: ID): 확보결과
+    note right of REC : A1 예약이 있으면\n유효 예약 수도 함께 줄인다
+    REC --> RP : 1.7 :확보결과
+    alt A2·A3·A5 대여할 수 없음
+      note right of RP : 거절 사유(대여 불가 상태, 주변 대여소,\n현재 대여 정보)를 대여결과에 담는다
+    else 확보됨
+      RP -> DGW : 1.8 해제(거치대ID: ID): 잠금결과
+      activate DGW
+      ref over DGW : 장비 명령 실행
+      DGW --> RP : 1.9 :잠금결과
+      deactivate DGW
+      alt E1 해제 실패·무응답 3초
+        RP -> REC : 1.10 대여확보취소(대여ID: ID): 결과
+        REC --> RP : 1.11 :결과
+        opt 무응답
+          RP -> REC : 1.12 잠금무응답기록(거치대ID: ID): 결과
+          note right of REC : 반복되면 거치대를\n「고장 의심」으로 둔다
+          REC --> RP : 1.13 :결과
+        end
+        note right of RP : 다른 자전거나 관제센터\n대여 지원 안내를 대여결과에 담는다
+      else 해제 완료
+        RP -> REC : 1.14 대여시작기록(대여ID: ID): 결과
+        note right of REC : A1 예약은 "대여 전환"으로 바꾼다
+        REC --> RP : 1.15 :결과
       end
-      note right of RP : 다른 자전거나 관제센터\n대여 지원 안내를 대여결과에 담는다
-    else 해제 완료
-      RP -> REC : 1.14 대여시작기록(대여ID: ID): 결과
-      note right of REC : A1 예약은 "대여 전환"으로 바꾼다
-      REC --> RP : 1.15 :결과
     end
   end
 end
