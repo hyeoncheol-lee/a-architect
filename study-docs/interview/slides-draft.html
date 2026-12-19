@@ -85,8 +85,9 @@
   <div class="pageno">2</div>
 </section>
 <div class="notes"><b>대본 (약 60초)</b><br>
-첫째는 Reliability 중 Availability입니다. 모든 대여소 요청이 이 시스템에 모이기 때문에, 데이터센터 한 곳이 통째로 멈춰도 2분 안에 다시 처리하고, 결과를 알린 기록은 하나도 잃지 않도록 했습니다(QA-01).
+첫째는 Reliability입니다. 동일한 리전이나 데이터센터에 서버가 몰려 있으면, 재해나 정전으로 그곳이 전부 멈췄을 때 서비스를 이어 갈 방법이 없어 선정했습니다. 목표는 리전이나 데이터센터 한 곳이 모두 멈춰도 2분 안에 서비스를 재개하고, 확정된 대여·반납 기록은 하나도 잃지 않는 것입니다(QA-01). 2분 안 재개는 Availability, 장애 뒤 확정된 기록을 되살리는 것은 Recoverability에 해당해서, 두 가지를 함께 담는 상위 특성 Reliability로 정했습니다.
 둘째는 Performance Efficiency입니다. 피크에 반납 확정을 95% 1초 안에 끝내야 이용자가 키오스크 앞에서 기다리지 않고(QA-02), 1분마다 장비 300만 대, 초당 약 5만 건을 조회해 모든 주기를 60초 안에 끝내야 고장 난 거치대가 막히지 않은 채 쓰이는 일이 없습니다(QA-04).
+<br><b>예상 질문</b> 기록 보존은 Functional Correctness 아닌가? → Functional Correctness는 평소에 계산·처리 결과가 맞는지(요금이 정확한지, QA-03)이고, QA-01은 장애를 겪은 뒤 이미 확정된 기록이 남아 있는지라 Recoverability, 곧 Reliability입니다. ISO/IEC 25010의 Recoverability는 중단·고장 뒤 영향받은 데이터를 되살리고 원하는 상태로 돌아가는 정도입니다.
 </div>
 
 <!-- 3. ①-2 -->
