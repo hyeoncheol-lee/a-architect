@@ -152,7 +152,6 @@
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Active redundancy (hot spare)</span></span></div>
       <div class="row why2"><span class="rk">선택 이유</span><span>주 데이터센터(A 리전)가 멈출 때를 대비해 예비 데이터센터(B 리전)를 두고, heartbeat로 정상 동작 여부를 판단해 문제가 생기면 예비 데이터센터가 빠르게 넘겨받아 서비스를 이어 가도록 구성. 예비 데이터센터를 warm spare로 둘지 hot spare로 둘지에서 갈렸고, 둘 다 2분 안 재개·기록 손실 0건을 만족하지만 warm spare는 예비 쪽이 기록만 받아 대기해 비용이 적고, 순서 맞추기·명령 중복 방지 장치가 필요 없어 구성이 단순해 선택</span></div>
     </div>
-    <div class="fig"><img src="../../04-Architecture_Design_Decision/diagrams/png/qa01-cda1-deployment.png" alt="그림 4-2"></div>
   </div>
   </div>
 
@@ -167,7 +166,6 @@
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Prioritize events</span><span class="tac cmp">Schedule resources</span></span></div>
       <div class="row why2"><span class="rk">선택 이유</span><span>비교안은 비용이 낮지만 DB를 함께 써, DB가 한계에 이르면 순위와 상관없이 반납이 밀림</span></div>
     </div>
-    <div class="fig"><img src="../../04-Architecture_Design_Decision/diagrams/png/qa02-cda1-deployment.png" alt="그림 4-7"></div>
   </div>
   <div class="st">
     <div class="txt">
@@ -190,7 +188,7 @@
 </div>
 
 <!-- 5. ②-2 -->
-<section class="slide">
+<section class="slide tight">
   <h1>② 품질속성을 만족하기 위해 사용한 달성 전략 (2/2)</h1>
   <p class="lead">품질속성마다 두 후보가 함께 쓰는 공통 tactic 위에서, 서로 다른 tactic을 비교해 하나를 선택 (DD-03, DD-05)
     <span class="lgd"><span class="tac sel">선택</span><span class="tac cmp">비교</span><span class="tac com">공통</span></span></p>
@@ -220,7 +218,6 @@
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Abstract common services</span><span class="tac cmp">Defer binding</span> (공통 엔진 + 모델 정의 파일)</span></div>
       <div class="row why2"><span class="rk">선택 이유</span><span>모델이 열 개 안팎인 이 시스템에서는 공통 엔진의 구축 비용과 복잡도가 이득보다 큼</span></div>
     </div>
-    <div class="fig"><img src="../../04-Architecture_Design_Decision/diagrams/png/qa05-cda1-structure.png" alt="그림 4-15"></div>
   </div>
   </div>
   <div class="pageno">5</div>
