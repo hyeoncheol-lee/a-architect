@@ -211,10 +211,10 @@
     <div class="txt">
       <div class="hd"><span class="id">QA-05</span>모델별 변환 모듈</div>
       <div class="row"><span class="rk">설계 문제</span><span>제조사마다 API 형식이 달라, 연동이 기능 코드에 섞이면 새 모델마다 대여·반납 기능을 고치고 다시 시험해야 함</span></div>
-      <div class="row"><span class="rk">공통</span><span><span class="tac com">Encapsulate</span><span class="tac com">Restrict dependencies</span> (공통 인터페이스 I잠금장치, 별도 배포 단위)</span></div>
+      <div class="row"><span class="rk">공통</span><span><span class="tac com">Encapsulate</span><span class="tac com">Restrict dependencies</span> (장비 종류별 공통 인터페이스, 별도 배포 단위)</span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Use an intermediary</span> (모델별 변환 모듈)</span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Abstract common services</span><span class="tac cmp">Defer binding</span> (공통 엔진 + 모델 정의 파일)</span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>기능은 공통 인터페이스 I잠금장치(잠금·해제·상태 조회)만 알고, 장비 연동 부분은 기능과 다른 배포 단위로 두어 새 모델이 와도 기능을 고치거나 다시 배포하지 않도록 구성. 공통 엔진과 모델 정의 파일 방식은 흔한 새 모델을 코드 없이 들일 수 있지만, 엔진·정의 형식·확장 자리를 만드는 처음 비용이 크고 한 모델이 정의와 확장 코드에 걸치면 원인 찾기가 어려움. 모델이 열 개 안팎이고 드물게 늘어나므로, 모델마다 변환 모듈을 두고 모델 이름으로 골라 요청을 넘기는 방식을 선택</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>기능은 잠금장치·인식 리더기·카메라·키오스크마다 정한 공통 동작 인터페이스(잠금·해제·상태 조회, 촬영, 안내 표시 등)만 알고, 장비 연동 부분은 기능과 다른 배포 단위로 두어 어느 장비든 새 모델이 와도 기능을 고치거나 다시 배포하지 않도록 구성. 공통 엔진과 모델 정의 파일 방식은 흔한 새 모델을 코드 없이 들일 수 있지만, 엔진·정의 형식·확장 자리를 만드는 처음 비용이 크고 한 모델이 정의와 확장 코드에 걸치면 원인 찾기가 어려움. 모델이 열 개 안팎이고 드물게 늘어나므로, 모델마다 변환 모듈을 두고 모델 이름으로 골라 요청을 넘기는 방식을 선택</span></div>
     </div>
   </div>
   </div>
