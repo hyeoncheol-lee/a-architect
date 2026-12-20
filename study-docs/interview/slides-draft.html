@@ -73,6 +73,7 @@
   .fb .arr .sub { font-size:13.5px; color:var(--sub); }
   .fb .qt { font-size:14px; color:#333; background:#f6f6f6; border-left:4px solid var(--accent); padding:5px 10px; margin-bottom:6px; }
   .fb .qt::before { content:"피드백 "; font-weight:bold; color:var(--accent); }
+  .fb code { font-family:Consolas,"Malgun Gothic",monospace; font-size:13px; background:#f3f3f3; padding:0 4px; border-radius:3px; }
   .placeholder { flex:1; border:2px dashed #bbb; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#999; font-size:20px; }
 </style>
 </head>
@@ -269,13 +270,33 @@ Modifiability는 공통 인터페이스로 감싸고 연동 부분을 별도 배
 </div>
 
 <!-- 7. ③-2 -->
-<section class="slide">
+<section class="slide fbs">
   <h1>③ Final Report 에 대해 피드백 받은 내용 (2/2)</h1>
-  <p class="lead">(다음 grill에서 다룰 지적과 형식을 정한 뒤 작성)</p>
-  <div class="placeholder">③-2 자리</div>
+  <div class="attr2">5장 그림 표기</div>
+
+  <div class="fb">
+    <div class="qt">(그림 5-2 대여·반납 서버 구조에 대해) 후속작업 FrontController와 같이 다른 Node와 인터페이싱 역할을 하는 컴포넌트의 포트는 protocol을 명시하시기 바랍니다</div>
+    <div class="row"><span class="rk">문제</span><span>후속 작업 Front Controller를 부르는 쪽을 그림에 두지 않아, 다른 노드와 통신하는 컴포넌트로 보이는데 통신 방식은 비어 있었다</span></div>
+    <div class="row"><span class="rk">반영</span><span class="arr">
+      <span>노드 안에 <b>«component» Timer</b>(스케줄러)를 두고 후속 작업 Front Controller와 이음</span>
+      <span class="sub">부르는 쪽이 노드 안이라 protocol이 필요 없다는 것이 그림으로 드러남</span></span></div>
+    <div class="row why2"><span class="rk">돌아보기</span><span>Timer가 부르는 Front Controller에서 부르는 쪽을 그림에 두지 않아, 노드 안의 호출이 다른 노드와의 통신처럼 보이게 했습니다. 부르는 쪽이 노드 안인지 밖인지를 그림에서 드러냈어야 했습니다.</span></div>
+  </div>
+
+  <div class="fb">
+    <div class="qt">(UC-01 자전거 반납 Sequence에 대해) 1.0 메시지는 누가 보내나요? 액터가 누락된 것인지요?<br>(UC-03 미결제 요금 결제 Sequence에 대해) 1.0 미결제요금결제 메시지는 누가 보내나요?</div>
+    <div class="row"><span class="rk">문제</span><span>UC를 시작하는 쪽을 lifeline으로 두지 않고 출처 없는 found message로 시작해, 누가 흐름을 시작하는지가 노트에만 있고 그림에는 보이지 않았다</span></div>
+    <div class="row"><span class="rk">반영</span><span class="arr">
+      <span>UC-01 <code>[-&gt; :장비 연동 FC : 1.0 태그인식</code> → <code><b>:인식 리더기</b> -&gt; :장비 연동 FC : 1.0 태그인식</code></span>
+      <span>UC-03 <code>[-&gt; :요금 결제 : 1.0 미결제요금결제</code> → <code><b>:대여 처리</b> -&gt; :요금 결제 : 1.0 미결제요금결제</code></span></span></div>
+    <div class="row why2"><span class="rk">돌아보기</span><span>External Entity를 Actor로 넣는 부분을 누락하여, Sequence에서 누가 흐름을 시작하는지 보여 주지 못했습니다. 흐름을 시작하는 External Entity는 Actor로 두었어야 했습니다.</span></div>
+  </div>
   <div class="pageno">7</div>
 </section>
-<div class="notes"><b>대본</b> (③ 내용 확정 뒤 작성)</div>
+<div class="notes"><b>대본 (약 60초)</b><br>
+두 번째는 5장 그림 표기입니다. 대여·반납 서버 구조에서 후속 작업 Front Controller의 port에 protocol이 없다는 지적을 받았습니다. 이 Front Controller는 서버 안의 Timer가 부르는데, 부르는 쪽을 그림에 두지 않아 다른 노드와 통신하는 것처럼 보였습니다. 노드 안에 Timer 컴포넌트를 두고 Front Controller와 이어, 노드 안의 호출이라 protocol이 필요 없다는 것을 그림으로 드러내도록 했습니다. 부르는 쪽이 노드 안인지 밖인지를 그림에서 보여 줬어야 했습니다.
+또 UC-01과 UC-03 Sequence의 첫 메시지를 누가 보내는지 알 수 없다는 지적이 있었습니다. 출처 없는 found message로 시작하고 보낸 쪽은 노트에만 적었기 때문입니다. UC-01은 인식 리더기를 Actor lifeline으로 두고, UC-03은 이 흐름을 부르는 대여 처리를 lifeline으로 두어 첫 메시지를 보내게 했습니다. External Entity를 Actor로 넣는 부분을 누락해 누가 흐름을 시작하는지 보여 주지 못한 것이고, 흐름을 시작하는 External Entity는 Actor로 두었어야 했습니다.
+</div>
 
 </body>
 </html>
