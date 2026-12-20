@@ -164,7 +164,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Increase concurrency</span></span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Increase resources</span><span class="tac sel">Maintain multiple copies of data</span></span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Prioritize events</span><span class="tac cmp">Schedule resources</span></span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>비교안은 비용이 낮지만 DB를 함께 써, DB가 한계에 이르면 순위와 상관없이 반납이 밀림</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>빠른 반납 확정을 위해 확정 전에는 잠금과 기록 저장만 하고, 결제·알림 같은 일은 확정 뒤에 처리할 일로 넘겨 두었으며, 잠금장치가 동작하는 동안 기다리지 않고 다른 반납·대여를 처리하도록 구성. 결정적으로, 반납이 장비 상태 점검과 같은 서버와 DB를 쓰면 초당 약 5만 건의 장비 상태 쓰기로 DB 부하가 커져 반납 결과를 DB에 적는 것이 늦어질 수 있어, 작업 종류별로 서버를 나누고 대여·반납 DB와 장비 상태 DB를 구분해 반납 확정 시간을 지키도록 선택</span></div>
     </div>
   </div>
   <div class="st">
