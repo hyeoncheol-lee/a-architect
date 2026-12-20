@@ -56,6 +56,11 @@
   .lgd { float:right; font-size:12px; }
   .lgd .tac { display:inline-block; font-size:12px; border:1px solid var(--accent); color:var(--accent); border-radius:10px; padding:0 7px; margin-left:4px; }
   .lgd .tac.sel { color:#fff; } .lgd .tac.com { border-color:#aaa; color:#555; }
+  .tight .st { padding:6px 12px; margin-bottom:6px; }
+  .tight .st .row { margin:1px 0; }
+  .tight .st .txt { line-height:1.38; }
+  .tight .attr2 { margin-bottom:2px; }
+  .tight .lead { margin-bottom:8px; }
   .placeholder { flex:1; border:2px dashed #bbb; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#999; font-size:20px; }
 </style>
 </head>
@@ -145,7 +150,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Heartbeat</span><span class="tac com">Monitor</span><span class="tac com">Removal from service</span></span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Passive redundancy (warm spare)</span><span class="tac sel">State resynchronization</span></span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Active redundancy (hot spare)</span></span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>두 후보 모두 2분 안 재개·기록 손실 0건을 만족하지만, warm spare는 예비 쪽이 기록만 받아 대기하므로 비용이 적고, 순서 맞추기·명령 중복 방지 장치가 필요 없어 구성이 단순함</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>주 데이터센터(A 리전)가 멈출 때를 대비해 예비 데이터센터(B 리전)를 두고, heartbeat로 정상 동작 여부를 판단해 문제가 생기면 예비 데이터센터가 빠르게 넘겨받아 서비스를 이어 가도록 구성. 예비 데이터센터를 warm spare로 둘지 hot spare로 둘지에서 갈렸고, 둘 다 2분 안 재개·기록 손실 0건을 만족하지만 warm spare는 예비 쪽이 기록만 받아 대기해 비용이 적고, 순서 맞추기·명령 중복 방지 장치가 필요 없어 구성이 단순해 선택</span></div>
     </div>
     <div class="fig"><img src="../../04-Architecture_Design_Decision/diagrams/png/qa01-cda1-deployment.png" alt="그림 4-2"></div>
   </div>
