@@ -200,7 +200,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Exception detection</span> (응답 대기 한도, 결제 전 [결제 요청 번호] 저장)</span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Removal from service</span><span class="tac sel">Limit event response</span></span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Retry</span></span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>결제 요청 전에 [결제 요청 번호]를 정해 DB에 저장하고, 응답 대기 한도로 무응답을 알아채 결과를 모르는 건은 같은 번호로만 확인하도록 구성(두 번 승인 방지). 결과를 모르는 건을 어떻게 마무리할지에서 갈렸고, 건별 재시도는 무응답 동안 보낸 결제가 모두 재확인 필요 건으로 분리되어 복구 뒤 바로 모두 처리하도록 되어 또다른 부하가 생김. 무응답이 이어지면 결제대행을 「중단」으로 두고 새 결제를 보내지 않아 결과를 모르는 건을 「중단」 전 몇 건으로 줄이고, 복구 뒤에는 정한 속도까지만 보내도록 선택</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>결제 요청 전에 [결제 요청 번호]를 정해 DB에 저장하고, 응답 대기 한도로 무응답을 알아채 결과를 모르는 건은 같은 번호로만 확인하도록 구성(두 번 승인 방지). 건별 재시도는 무응답 동안 보낸 결제가 모두 재확인 필요 건으로 분리되어 복구 뒤 바로 모두 처리하도록 되면서 또다른 부하가 생김. 무응답이 이어지면 결제대행을 「중단」으로 두고 새 결제를 보내지 않아 불필요한 요청을 줄이고, 복구 뒤에는 시험 요청으로 복구를 확인한 다음 정한 속도까지만 보내 한 번에 대량의 요청을 보내지 않도록 선택</span></div>
     </div>
   </div>
   </div>
