@@ -200,7 +200,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Exception detection</span> (응답 대기 한도, 결제 전 [결제 요청 번호] 저장)</span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Removal from service</span><span class="tac sel">Limit event response</span></span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Retry</span></span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>건별 재시도는 결과를 모르는 건이 장애 내내 늘고, 복구 직후에 요청이 몰림</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>결제 요청 전에 [결제 요청 번호]를 정해 DB에 저장하고, 응답 대기 한도로 무응답을 알아채 결과를 모르는 건은 같은 번호로만 확인하도록 구성(두 번 승인 방지). 결과를 모르는 건을 어떻게 마무리할지에서 갈렸고, 둘 다 중복·누락 0건을 지키지만 건별 재시도는 무응답 동안 보낸 결제가 모두 결과를 모르는 건이 되어(피크 1분 약 4,800건) 복구 뒤 하나하나 확인해야 함. 상태 관리를 만드는 비용이 들더라도 무응답이 이어지면 결제대행을 「중단」으로 두고 새 결제를 보내지 않아 결과를 모르는 건을 「중단」 전 몇 건으로 줄이고, 복구 뒤에는 정한 속도까지만 보내도록 선택</span></div>
     </div>
   </div>
   </div>
