@@ -145,7 +145,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Heartbeat</span><span class="tac com">Monitor</span><span class="tac com">Removal from service</span></span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Passive redundancy (warm spare)</span><span class="tac sel">State resynchronization</span></span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Active redundancy (hot spare)</span></span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>두 후보 모두 2분 안 재개·기록 손실 0건을 만족하지만, Active는 반납 입력이 순번 줄에서 기다려 2순위 QA-02의 확정 시간이 늦어지고, 확장 때 두 곳을 함께 바꿔야 하며 비용이 큼</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>두 후보 모두 2분 안 재개·기록 손실 0건을 만족하지만, warm spare는 예비 쪽이 기록만 받아 대기하므로 비용이 적고, 순서 맞추기·명령 중복 방지 장치가 필요 없어 구성이 단순함</span></div>
     </div>
     <div class="fig"><img src="../../04-Architecture_Design_Decision/diagrams/png/qa01-cda1-deployment.png" alt="그림 4-2"></div>
   </div>
@@ -178,8 +178,7 @@
   <div class="pageno">4</div>
 </section>
 <div class="notes"><b>대본 (약 90초)</b><br>
-품질속성마다 두 후보가 함께 쓰는 공통 tactic을 먼저 두고, 서로 다른 tactic을 비교해 하나를 골랐습니다. Reliability는 heartbeat와 감시·중재 서버로 데이터센터 전체 정지를 오판 없이 알아채는 것이 공통입니다. 그 위에서 Passive redundancy를 선택했습니다. 주 데이터센터만 처리하고 매 건 예비 데이터센터 DB에 동기 복제한 뒤 응답하므로 확정된 기록을 잃지 않습니다. Active redundancy도 목표는 만족하지만, 반납 입력이 순번 줄에서 기다려 2순위인 반납 확정 시간이 늦어지고 비용이 커서 택하지 않았습니다(QA-01).
-Performance Efficiency는 두 가지입니다. 확정 뒤 할 일을 따로 처리하는 Increase concurrency는 공통이고, 서버와 DB를 작업 종류별로 나누는 Increase resources를 선택했습니다. 우선순위 처리는 비용이 낮지만 DB를 함께 써서, DB가 한계에 이르면 반납이 밀립니다(QA-02). 장비 점검은 heartbeat로 대여소를 나눠 맡고 비동기 조회와 무응답 대기 상한을 두는 것이 공통이고, 매 주기 결과를 메모리 저장소에 두는 방식을 선택했습니다. DB에 줄여 쓰는 방식은 DB 전환 같은 때에 60초를 넘길 수 있기 때문입니다(QA-04).<br>
+품질속품질속성마다 두 후보가 함께 쓰는 공통 tactic을 먼저 두고, 서로 다른 tactic을 비교해 하나를 골랐습니다. Reliability는 주 데이터센터(A 리전)가 멈출 때를 대비해 예비 데이터센터(B 리전)를 준비해 두고, heartbeat로 정상 동작 여부를 판단해 문제가 생기면 예비 데이터센터가 빠르게 넘겨받아 서비스를 이어 가도록 구성했습니다. 연결만 끊긴 경우를 장애로 오판하지 않도록 제3 위치의 중재 서버도 함께 판단합니다. 이 과정에서 예비 데이터센터를 warm spare로 둘지 hot spare로 둘지가 갈렸습니다. 둘 다 2분 안에 서비스를 재개하고 확정된 기록을 잃지 않지만, warm spare는 예비 쪽이 기록만 받아 두고 대기하므로 비용이 적고, 두 곳이 같은 처리를 하기 위한 순서 맞추기나 명령 중복 방지 장치가 필요 없어 구성이 단순합니다. 그래서 warm spare를 선택했습니다(QA-01).rformance Efficiency는 두 가지입니다. 확정 뒤 할 일을 따로 처리하는 Increase concurrency는 공통이고, 서버와 DB를 작업 종류별로 나누는 Increase resources를 선택했습니다. 우선순위 처리는 비용이 낮지만 DB를 함께 써서, DB가 한계에 이르면 반납이 밀립니다(QA-02). 장비 점검은 heartbeat로 대여소를 나눠 맡고 비동기 조회와 무응답 대기 상한을 두는 것이 공통이고, 매 주기 결과를 메모리 저장소에 두는 방식을 선택했습니다. DB에 줄여 쓰는 방식은 DB 전환 같은 때에 60초를 넘길 수 있기 때문입니다(QA-04).<br>
 <b>예상 질문 (남은 위험)</b><br>
 · QA-01 매 건 원격 동기 복제가 반납 1초를 잡아먹지 않나 → 두 리전 왕복 약 8ms(약 400km), 왕복 10ms 안팎인 곳을 선택 조건으로 두고 피크 부하 시험으로 95% 1초 확인.<br>
 · QA-04 메모리 저장소가 비동기 복제라 잃으면 → 장비 상태는 1분마다 다시 조회하므로, 그 주기 안에 다시 조회해 누락 0대 유지. 노드 2대 비용은 받아들임.
