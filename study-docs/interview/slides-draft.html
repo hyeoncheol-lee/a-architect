@@ -61,6 +61,16 @@
   .tight .st .txt { line-height:1.36; font-size:13px; }
   .tight .attr2 { margin-bottom:2px; }
   .tight .lead { margin-bottom:8px; }
+  .fbs .attr2 { margin-top:6px; }
+  .fb { border:1px solid var(--line); border-radius:6px; padding:10px 14px; margin-bottom:12px; font-size:15px; line-height:1.5; }
+  .fb .hd { font-size:17px; font-weight:bold; margin-bottom:6px; }
+  .fb .hd .id { color:#fff; background:var(--accent); padding:0 8px; border-radius:4px; margin-right:8px; }
+  .fb .row { display:flex; gap:10px; margin:4px 0; align-items:baseline; }
+  .fb .rk { width:72px; flex:none; color:var(--accent); font-weight:bold; }
+  .fb .why2 { background:var(--soft); border-radius:4px; padding:5px 8px; margin-top:6px; }
+  .fb .arr { display:flex; flex-direction:column; gap:2px; }
+  .fb .arr b { color:var(--accent); }
+  .fb .arr .sub { font-size:13.5px; color:var(--sub); }
   .placeholder { flex:1; border:2px dashed #bbb; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#999; font-size:20px; }
 </style>
 </head>
@@ -228,13 +238,33 @@ Modifiability는 공통 인터페이스로 감싸고 연동 부분을 별도 배
 </div>
 
 <!-- 6. ③-1 -->
-<section class="slide">
+<section class="slide fbs">
   <h1>③ Final Report 에 대해 피드백 받은 내용 (1/2)</h1>
-  <p class="lead">(다음 grill에서 다룰 지적과 형식을 정한 뒤 작성)</p>
-  <div class="placeholder">③-1 자리</div>
+  <div class="attr2">4장 DD 사이, 4장과 5장의 일관성</div>
+
+  <div class="fb">
+    <div class="hd"><span class="id">F11</span>DD-02의 서버 4종·DB 2종과 5장 배치(서버 3종)가 다르다</div>
+    <div class="row"><span class="rk">문제</span><span>DD-02에서 정한 서버 4종·DB 2종이 5장에서 서버 3종으로 합쳐졌는데, 어떻게 왜 합쳤는지를 보여 주지 않았다</span></div>
+    <div class="row"><span class="rk">반영</span><span class="arr">
+      <span>대여·반납 처리 + 후속 작업 처리 → <b>대여·반납 서버</b></span>
+      <span>장비 상태 점검 + 조회·관제 → <b>장비 상태·관제 서버</b></span></span></div>
+    <div class="row why2"><span class="rk">돌아보기</span><span>처음 설계에서는 기능마다 서버를 따로 두었지만, 5장에서 컴포넌트 수준의 기능마다 서버를 두는 것이 과하다고 판단해 4종을 2종으로 합쳤습니다. 서버를 합치는 것은 SW 아키텍트가 근거를 들어 trade-off를 따지고 결정해야 하는 부분인데, 이를 DD로 다루지 않고 5장에서 바꾸면서 그 근거와 DD-02와의 관계를 드러내지 않은 것이 실수라고 생각합니다.</span></div>
+  </div>
+
+  <div class="fb">
+    <div class="hd"><span class="id">F12</span>DD-02(장비 상태 DB 분리)와 DD-04가 상충하지 않는가</div>
+    <div class="row"><span class="rk">문제</span><span>DD-04를 DD-02의 결과가 아닌 공통 기반에서 시작해, DD-02가 이미 따로 둔 장비 상태 DB를 다시 대여·반납과 같은 DB로 놓고 설계했다</span></div>
+    <div class="row"><span class="rk">반영</span><span class="arr">
+      <span>장비 상태 DB (DD-02) → <b>메모리 저장소</b> (DD-04)</span>
+      <span class="sub">초당 5만 건의 점검 결과 쓰기는 DB 한 대(매 건 확정 초당 수천~2만여 건)로 받기 어려워, DD-02의 장비 상태 DB 자리를 메모리 저장소가 대신한다</span></span></div>
+    <div class="row why2"><span class="rk">돌아보기</span><span>4장 작성 기준을 'QA별로 독립적으로 설계해야 한다'로 잘못 이해해, 뒤 DD가 앞 DD의 결정을 이어받지 못했습니다. 앞 DD의 결과를 전제로 다음 DD를 시작하고, 앞 결정을 바꾸면 그 DD에서 밝혔어야 했습니다.</span></div>
+  </div>
   <div class="pageno">6</div>
 </section>
-<div class="notes"><b>대본</b> (③ 내용 확정 뒤 작성)</div>
+<div class="notes"><b>대본 (약 60초)</b><br>
+첫 번째 피드백은 4장 DD 사이, 그리고 4장과 5장의 일관성이었습니다. DD-02에서는 서버 4종과 DB 2종을 정했는데 5장에서는 서버 3종으로 합쳐졌고, 어떻게 왜 합쳤는지를 보여 주지 않았습니다. 처음에는 기능마다 서버를 따로 두었지만, 5장에서 컴포넌트 수준의 기능마다 서버를 두는 것이 과하다고 판단해 대여·반납 서버와 장비 상태·관제 서버 2종으로 합쳤습니다. 서버를 합치는 것은 아키텍트가 근거를 들어 trade-off를 따지고 결정해야 하는 부분인데, 이를 DD로 다루지 않고 5장에서 바꾸면서 근거와 DD-02와의 관계를 드러내지 않은 것이 실수였습니다(F11).
+또 DD-04는 DD-02의 결과가 아니라 공통 기반에서 시작해, DD-02가 이미 따로 둔 장비 상태 DB를 다시 대여·반납과 같은 DB로 놓고 설계했습니다. 실제로는 초당 5만 건의 점검 결과 쓰기를 DB 한 대로 받기 어려워, DD-02의 장비 상태 DB 자리를 메모리 저장소가 대신합니다. 4장 작성 기준을 QA별로 독립적으로 설계해야 한다로 잘못 이해해, 뒤 DD가 앞 DD의 결정을 이어받지 못했습니다. 앞 DD의 결과를 전제로 다음 DD를 시작하고, 앞 결정을 바꾸면 그 DD에서 밝혔어야 했습니다(F12).
+</div>
 
 <!-- 7. ③-2 -->
 <section class="slide">
