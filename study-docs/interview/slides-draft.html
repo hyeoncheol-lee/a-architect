@@ -48,6 +48,14 @@
   .st .fig { width:300px; display:flex; align-items:center; justify-content:center; border-left:1px dashed var(--line); padding-left:10px; }
   .st .fig img { max-width:100%; max-height:100%; object-fit:contain; }
   .st .flow { font-size:13px; background:var(--soft); border-radius:4px; padding:6px 8px; line-height:1.5; }
+  .st .row { display:flex; gap:8px; margin:2px 0; align-items:baseline; }
+  .st .rk { width:68px; flex:none; color:var(--accent); font-weight:bold; }
+  .st .why2 { background:var(--soft); border-radius:4px; padding:3px 6px; margin-top:4px; }
+  .tac.sel { background:var(--accent); color:#fff; }
+  .tac.com { border-color:#aaa; color:#555; background:#eee; }
+  .lgd { float:right; font-size:12px; }
+  .lgd .tac { display:inline-block; font-size:12px; border:1px solid var(--accent); color:var(--accent); border-radius:10px; padding:0 7px; margin-left:4px; }
+  .lgd .tac.sel { color:#fff; } .lgd .tac.com { border-color:#aaa; color:#555; }
   .placeholder { flex:1; border:2px dashed #bbb; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#999; font-size:20px; }
 </style>
 </head>
@@ -125,18 +133,19 @@
 <!-- 4. ②-1 -->
 <section class="slide tight">
   <h1>② 품질속성을 만족하기 위해 사용한 달성 전략 (1/2)</h1>
-  <p class="lead">품질속성마다 후보 설계 두 가지를 비교해 하나를 선택 (DD-01, DD-02, DD-04)</p>
+  <p class="lead">품질속성마다 두 후보가 함께 쓰는 공통 tactic 위에서, 서로 다른 tactic을 비교해 하나를 선택 (DD-01, DD-02, DD-04)
+    <span class="lgd"><span class="tac sel">선택</span><span class="tac cmp">비교</span><span class="tac com">공통</span></span></p>
 
   <div class="grp">
   <div class="attr2">Reliability</div>
   <div class="st">
     <div class="txt">
       <div class="hd"><span class="id">QA-01</span>주 데이터센터 처리 + 예비 데이터센터 DB 원격 동기 복제</div>
-      <span class="tac">Passive redundancy (warm spare)</span><span class="tac">State resynchronization</span><span class="tac">Heartbeat</span><span class="tac">Monitor</span><span class="tac">Removal from service</span><br>
-      <span class="k">설계 문제</span> 데이터센터 전체 정지를 오판 없이 알아채고, 결과를 알린 기록을 잃지 않고 넘겨받기<br>
-      <span class="k">전략</span> 주 데이터센터만 처리하고 매 건 예비 DB에 동기 복제한 뒤 응답 → 감시 서버와 제3 위치 중재 서버가 heartbeat로 판단해 예비가 넘겨받음. 바깥과 끊긴 주 데이터센터는 스스로 요청을 받지 않음<br>
-      <span class="k">비교안</span> Active redundancy(두 곳이 같은 입력 처리): 반납이 같은 순번 줄에서 기다려 QA-02 지연, 확장 시 두 곳을 함께 바꿔야 하고 비용 큼<br>
-      <span class="k">남은 위험</span> 매 건 원격 복제 대기 → 왕복 약 8ms 리전 조건, 피크 부하 시험으로 확인
+      <div class="row"><span class="rk">설계 문제</span><span>데이터센터 전체 정지를 오판 없이 알아채고, 확정된 기록을 잃지 않고 넘겨받기</span></div>
+      <div class="row"><span class="rk">공통</span><span><span class="tac com">Heartbeat</span><span class="tac com">Monitor</span><span class="tac com">Removal from service</span></span></div>
+      <div class="row"><span class="rk">선택</span><span><span class="tac sel">Passive redundancy (warm spare)</span><span class="tac sel">State resynchronization</span></span></div>
+      <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Active redundancy (hot spare)</span></span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>두 후보 모두 2분 안 재개·기록 손실 0건을 만족하지만, Active는 반납 입력이 순번 줄에서 기다려 2순위 QA-02의 확정 시간이 늦어지고, 확장 때 두 곳을 함께 바꿔야 하며 비용이 큼</span></div>
     </div>
     <div class="fig"><img src="../../04-Architecture_Design_Decision/diagrams/png/qa01-cda1-deployment.png" alt="그림 4-2"></div>
   </div>
@@ -147,45 +156,51 @@
   <div class="st">
     <div class="txt">
       <div class="hd"><span class="id">QA-02</span>작업 종류별 서버와 DB 분리</div>
-      <span class="tac">Increase resources</span><span class="tac">Maintain multiple copies of data</span><br>
-      <span class="k">설계 문제</span> 피크에 반납과 장비 상태 수집(초당 5만 건)·조회가 같은 서버와 DB를 다툼<br>
-      <span class="k">전략</span> 반납·대여 / 장비 상태 점검 / 조회·관제 / 후속 작업 처리 서버를 나누고, 조회는 DB Replica를 읽음. 결제·알림은 확정 뒤 후속 작업으로 넘김<br>
-      <span class="k">비교안</span> 한 서버 묶음에서 우선순위 처리(Prioritize events, Schedule resources): 비용은 낮지만 DB를 함께 써 DB 한계 때 반납이 밀림
+      <div class="row"><span class="rk">설계 문제</span><span>피크에 반납과 장비 상태 수집(초당 5만 건)·조회가 같은 서버와 DB를 다툼</span></div>
+      <div class="row"><span class="rk">공통</span><span><span class="tac com">Increase concurrency</span></span></div>
+      <div class="row"><span class="rk">선택</span><span><span class="tac sel">Increase resources</span><span class="tac sel">Maintain multiple copies of data</span></span></div>
+      <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Prioritize events</span><span class="tac cmp">Schedule resources</span></span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>비교안은 비용이 낮지만 DB를 함께 써, DB가 한계에 이르면 순위와 상관없이 반납이 밀림</span></div>
     </div>
     <div class="fig"><img src="../../04-Architecture_Design_Decision/diagrams/png/qa02-cda1-deployment.png" alt="그림 4-7"></div>
   </div>
   <div class="st">
     <div class="txt">
       <div class="hd"><span class="id">QA-04</span>장비 상태를 메모리 저장소에 두기</div>
-      <span class="tac">Maintain multiple copies of data</span><span class="tac">Heartbeat</span><span class="tac">Increase concurrency</span><span class="tac">Bound execution times</span><br>
-      <span class="k">설계 문제</span> 1분에 300만 대 조회·기록·판정(초당 5만 건), 무응답 장비가 기다리는 시간을 잡아먹고, 결과를 DB에 쓰면 대여·반납과 DB를 다툼<br>
-      <div class="flow">처리 서버가 1초마다 서버 상태 표에 시각 기록(Heartbeat) → 주기 시작 때 살아 있는 서버 수로 대여소를 나눠 맡음 → 비동기 조회, 무응답 대기 상한 → 매 주기 결과는 메모리 저장소(Primary 1·Replica 1)에, DB에는 사용 중지·해제만 기록 → 멈춘 서버 몫 중 미완료 대여소만 다시 나눔</div>
-      <span class="k">비교안</span> DB에 줄여 쓰기(Reduce overhead): 노드는 안 늘지만, DB 전환·넓은 지역 장애처럼 판정이 가장 필요할 때 60초를 넘길 수 있음<br>
-      <span class="k">남은 위험</span> 노드 2대 비용(받아들임), 비동기 복제 손실 → 그 주기 안에 다시 조회해 누락 0대 유지
+      <div class="row"><span class="rk">설계 문제</span><span>1분에 300만 대 조회·기록·판정(초당 5만 건), 무응답 장비가 시간을 잡아먹고, 결과를 DB에 쓰면 대여·반납과 DB를 다툼</span></div>
+      <div class="row"><span class="rk">공통</span><span><span class="tac com">Heartbeat</span><span class="tac com">Increase concurrency</span><span class="tac com">Bound execution times</span></span></div>
+      <div class="row"><span class="rk">선택</span><span><span class="tac sel">Maintain multiple copies of data</span> (메모리 저장소)</span></div>
+      <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Reduce overhead</span> (DB에 줄여 쓰기)</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>DB 전환·넓은 지역 장애처럼 판정이 가장 필요한 때에 비교안은 60초를 넘길 수 있음. 노드 2대 비용은 받아들임</span></div>
     </div>
   </div>
   </div>
   <div class="pageno">4</div>
 </section>
 <div class="notes"><b>대본 (약 90초)</b><br>
-품질속성마다 후보 설계 두 가지를 비교해 하나를 골랐습니다. Reliability는 Passive redundancy를 선택했습니다. 주 데이터센터만 처리하고 매 건 예비 데이터센터 DB에 동기 복제한 뒤 응답하므로, 확정된 기록은 잃지 않습니다. 장애 판단은 감시 서버와 제3 위치의 중재 서버가 heartbeat로 해서, 연결만 끊긴 경우를 장애로 오판하지 않게 했습니다. Active redundancy는 반납 확정이 늦어지고 비용이 커서 택하지 않았습니다(QA-01).
-Performance Efficiency는 두 가지입니다. 먼저 작업 종류별로 서버와 DB를 나눠, 초당 5만 건의 장비 상태 수집과 조회가 반납 자원을 쓰지 않게 했습니다(QA-02). 장비 점검은 처리 서버들이 서버 상태 표에 heartbeat를 남기고 주기마다 살아 있는 서버 수로 대여소를 나눠 맡습니다. 비동기 조회와 무응답 대기 상한으로 느린 장비가 주기를 잡아먹지 않게 하고, 매 주기 결과는 메모리 저장소에 두어 DB에는 사용 중지와 해제만 씁니다. 서버가 멈추면 그 서버의 미완료 대여소만 다시 나눠 누락 0대를 지킵니다(QA-04).
+품질속성마다 두 후보가 함께 쓰는 공통 tactic을 먼저 두고, 서로 다른 tactic을 비교해 하나를 골랐습니다. Reliability는 heartbeat와 감시·중재 서버로 데이터센터 전체 정지를 오판 없이 알아채는 것이 공통입니다. 그 위에서 Passive redundancy를 선택했습니다. 주 데이터센터만 처리하고 매 건 예비 데이터센터 DB에 동기 복제한 뒤 응답하므로 확정된 기록을 잃지 않습니다. Active redundancy도 목표는 만족하지만, 반납 입력이 순번 줄에서 기다려 2순위인 반납 확정 시간이 늦어지고 비용이 커서 택하지 않았습니다(QA-01).
+Performance Efficiency는 두 가지입니다. 확정 뒤 할 일을 따로 처리하는 Increase concurrency는 공통이고, 서버와 DB를 작업 종류별로 나누는 Increase resources를 선택했습니다. 우선순위 처리는 비용이 낮지만 DB를 함께 써서, DB가 한계에 이르면 반납이 밀립니다(QA-02). 장비 점검은 heartbeat로 대여소를 나눠 맡고 비동기 조회와 무응답 대기 상한을 두는 것이 공통이고, 매 주기 결과를 메모리 저장소에 두는 방식을 선택했습니다. DB에 줄여 쓰는 방식은 DB 전환 같은 때에 60초를 넘길 수 있기 때문입니다(QA-04).<br>
+<b>예상 질문 (남은 위험)</b><br>
+· QA-01 매 건 원격 동기 복제가 반납 1초를 잡아먹지 않나 → 두 리전 왕복 약 8ms(약 400km), 왕복 10ms 안팎인 곳을 선택 조건으로 두고 피크 부하 시험으로 95% 1초 확인.<br>
+· QA-04 메모리 저장소가 비동기 복제라 잃으면 → 장비 상태는 1분마다 다시 조회하므로, 그 주기 안에 다시 조회해 누락 0대 유지. 노드 2대 비용은 받아들임.
 </div>
 
 <!-- 5. ②-2 -->
 <section class="slide">
   <h1>② 품질속성을 만족하기 위해 사용한 달성 전략 (2/2)</h1>
-  <p class="lead">품질속성마다 후보 설계 두 가지를 비교해 하나를 선택 (DD-03, DD-05)</p>
+  <p class="lead">품질속성마다 두 후보가 함께 쓰는 공통 tactic 위에서, 서로 다른 tactic을 비교해 하나를 선택 (DD-03, DD-05)
+    <span class="lgd"><span class="tac sel">선택</span><span class="tac cmp">비교</span><span class="tac com">공통</span></span></p>
 
   <div class="grp">
   <div class="attr2">Functional Correctness</div>
   <div class="st">
     <div class="txt">
       <div class="hd"><span class="id">QA-03</span>결제대행 상태에 따른 차단</div>
-      <span class="tac">Removal from service</span><span class="tac">Limit event response</span><br>
-      <span class="k">설계 문제</span> 무응답이면 승인 여부를 모르고, 장애 동안 결과를 모르는 건이 초당 80건씩 쌓임<br>
-      <div class="flow">무응답이 이어짐 → 결제대행 상태 「중단」 → 새 결제는 보내지 않고 "결제 확인 필요"로 기록 → 시험 요청으로 복구 확인 → 같은 [결제 요청 번호]로 확인·요청, 정한 속도까지만 보냄</div>
-      <span class="k">비교안</span> 결제 건별 재시도(Retry): 단순하지만 결과 모르는 건이 장애 내내 늘고, 복구 직후 요청이 몰림
+      <div class="row"><span class="rk">설계 문제</span><span>무응답이면 승인 여부를 모르고, 장애 동안 결과를 모르는 건이 초당 80건씩 쌓임</span></div>
+      <div class="row"><span class="rk">공통</span><span><span class="tac com">Exception detection</span> (응답 대기 한도, 결제 전 [결제 요청 번호] 저장)</span></div>
+      <div class="row"><span class="rk">선택</span><span><span class="tac sel">Removal from service</span><span class="tac sel">Limit event response</span></span></div>
+      <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Retry</span></span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>건별 재시도는 결과를 모르는 건이 장애 내내 늘고, 복구 직후에 요청이 몰림</span></div>
     </div>
   </div>
   </div>
@@ -195,11 +210,11 @@ Performance Efficiency는 두 가지입니다. 먼저 작업 종류별로 서버
   <div class="st">
     <div class="txt">
       <div class="hd"><span class="id">QA-05</span>모델별 변환 모듈</div>
-      <span class="tac">Encapsulate</span><span class="tac">Use an intermediary</span><br>
-      <span class="k">설계 문제</span> 제조사마다 API 형식이 달라, 연동이 기능 코드에 섞이면 새 모델마다 대여·반납 기능을 고치고 다시 시험해야 함<br>
-      <span class="k">전략</span> 장비 연동 부분(별도 배포 단위) 안에 모델마다 공통 인터페이스 I잠금장치를 구현한 변환 모듈을 두고, 모델 이름으로 모듈을 골라 요청을 넘김 → 새 모델은 모듈 하나만 추가·시험<br>
-      <span class="k">비교안</span> 모델 정의 우선 + 모델별 확장(Abstract common services, Defer binding): 흔한 모델은 코드 없이 들이지만, 모델 열 개 안팎인 이 시스템에선 엔진 구축 비용과 복잡도가 큼<br>
-      <span class="k">남은 위험</span> 새 모듈 결함 → 대여소 몇 곳에 먼저 설치하고 넓힘
+      <div class="row"><span class="rk">설계 문제</span><span>제조사마다 API 형식이 달라, 연동이 기능 코드에 섞이면 새 모델마다 대여·반납 기능을 고치고 다시 시험해야 함</span></div>
+      <div class="row"><span class="rk">공통</span><span><span class="tac com">Encapsulate</span><span class="tac com">Restrict dependencies</span> (공통 인터페이스 I잠금장치, 별도 배포 단위)</span></div>
+      <div class="row"><span class="rk">선택</span><span><span class="tac sel">Use an intermediary</span> (모델별 변환 모듈)</span></div>
+      <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Abstract common services</span><span class="tac cmp">Defer binding</span> (공통 엔진 + 모델 정의 파일)</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>모델이 열 개 안팎인 이 시스템에서는 공통 엔진의 구축 비용과 복잡도가 이득보다 큼</span></div>
     </div>
     <div class="fig"><img src="../../04-Architecture_Design_Decision/diagrams/png/qa05-cda1-structure.png" alt="그림 4-15"></div>
   </div>
@@ -207,8 +222,10 @@ Performance Efficiency는 두 가지입니다. 먼저 작업 종류별로 서버
   <div class="pageno">5</div>
 </section>
 <div class="notes"><b>대본 (약 45초)</b><br>
-Functional Correctness는 결제대행 상태를 정상·중단·시험으로 관리합니다. 무응답이 이어지면 중단으로 보고 새 결제를 보내지 않고 "결제 확인 필요"로 기록한 뒤, 복구되면 같은 결제 요청 번호로 결과를 확인해 마무리해서 중복과 누락을 막습니다(QA-03).
-Modifiability는 장비 연동 부분 안에 모델별 변환 모듈을 두고 공통 인터페이스로 감싸, 새 모델은 모듈 하나만 만들고 시험하면 되도록 했습니다(QA-05).
+Functional Correctness는 응답 대기 한도로 무응답을 알아채고, 결제 전에 결제 요청 번호를 저장하는 것이 공통입니다. 그 위에서 결제대행 상태를 정상·중단·시험으로 관리하는 방식을 선택했습니다. 무응답이 이어지면 중단으로 보고 새 결제를 보내지 않으며, 복구되면 같은 번호로 확인하고 정한 속도까지만 보내 중복과 누락을 막습니다. 건별 재시도는 결과를 모르는 건이 계속 늘고 복구 직후 요청이 몰려 택하지 않았습니다(QA-03).
+Modifiability는 공통 인터페이스로 감싸고 연동 부분을 별도 배포 단위로 두는 것이 공통이고, 모델마다 변환 모듈을 두는 방식을 선택했습니다. 공통 엔진과 정의 파일 방식은 모델이 열 개 안팎인 이 시스템에서는 구축 비용과 복잡도가 커서 택하지 않았습니다(QA-05).<br>
+<b>예상 질문 (남은 위험)</b><br>
+· QA-05 새 변환 모듈에 결함이 있으면 → 대여소 몇 곳에 먼저 설치해 확인한 뒤 넓힘.
 </div>
 
 <!-- 6. ③-1 -->
