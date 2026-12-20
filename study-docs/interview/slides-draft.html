@@ -58,7 +58,7 @@
   .lgd .tac.sel { color:#fff; } .lgd .tac.com { border-color:#aaa; color:#555; }
   .tight .st { padding:6px 12px; margin-bottom:6px; }
   .tight .st .row { margin:1px 0; }
-  .tight .st .txt { line-height:1.38; }
+  .tight .st .txt { line-height:1.36; font-size:13px; }
   .tight .attr2 { margin-bottom:2px; }
   .tight .lead { margin-bottom:8px; }
   .placeholder { flex:1; border:2px dashed #bbb; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#999; font-size:20px; }
@@ -174,7 +174,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Heartbeat</span><span class="tac com">Increase concurrency</span><span class="tac com">Bound execution times</span></span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Maintain multiple copies of data</span> (메모리 저장소)</span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Reduce overhead</span> (DB에 줄여 쓰기)</span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>DB 전환·넓은 지역 장애처럼 판정이 가장 필요한 때에 비교안은 60초를 넘길 수 있음. 노드 2대 비용은 받아들임</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>처리 서버들이 heartbeat로 살아 있는 서버 수를 세어 대여소를 나눠 맡고, 비동기로 조회하며 무응답은 대기 상한이 지나면 기록하도록 구성. 매 주기 결과를 어디에 쓸지에서 갈렸고, DB에 줄여 쓰면 새 노드는 없지만 DB가 넘어가는 약 30초 동안 결과 기록이 멈추거나 넓은 지역 장애 때 쓰기가 몰려 주기가 60초를 넘길 수 있음. 노드 2대 비용이 들더라도 결과를 메모리 저장소에 두고 DB에는 사용 중지·해제만 써, DB 상황과 상관없이 주기를 지키도록 선택</span></div>
     </div>
   </div>
   </div>
