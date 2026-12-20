@@ -275,12 +275,12 @@ Modifiability는 공통 인터페이스로 감싸고 연동 부분을 별도 배
   <div class="attr2">5장 그림 표기</div>
 
   <div class="fb">
-    <div class="qt">(그림 5-2 대여·반납 서버 구조에 대해) 후속작업 FrontController와 같이 다른 Node와 인터페이싱 역할을 하는 컴포넌트의 포트는 protocol을 명시하시기 바랍니다</div>
-    <div class="row"><span class="rk">문제</span><span>후속 작업 Front Controller를 부르는 쪽을 그림에 두지 않아, 다른 노드와 통신하는 컴포넌트로 보이는데 통신 방식은 비어 있었다</span></div>
+    <div class="qt">(그림 5-16 배치도에 대해) N 값은 얼마인가요? 대여·반납, 장비 상태·관제, 장비 연동 서버 대수가 모두 같은지요?</div>
+    <div class="row"><span class="rk">문제</span><span>서버 대수를 <code>{N+1대}</code>로만 적고 N이 어떤 기준으로 정해지는지는 보이지 않았다</span></div>
     <div class="row"><span class="rk">반영</span><span class="arr">
-      <span>노드 안에 <b>«component» Timer</b>(스케줄러)를 두고 후속 작업 Front Controller와 이음</span>
-      <span class="sub">부르는 쪽이 노드 안이라 protocol이 필요 없다는 것이 그림으로 드러남</span></span></div>
-    <div class="row why2"><span class="rk">돌아보기</span><span>Timer가 부르는 Front Controller에서 부르는 쪽을 그림에 두지 않아, 노드 안의 호출이 다른 노드와의 통신처럼 보이게 했습니다. 부르는 쪽이 노드 안인지 밖인지를 그림에서 드러냈어야 했습니다.</span></div>
+      <span><b>N = 피크 처리량 ÷ 서버 1대 처리량</b>, +1은 한 대가 멈춘 동안에도 피크를 감당할 여유</span>
+      <span class="sub">피크 처리량은 QA가 정한 값(반납 초당 80건, 장비 점검 초당 5만 건)이고 서버 종류마다 따로 정한다. 1대 처리량은 부하 시험으로 정하며, 처리 중 상태를 DB에 두므로 운영하면서 N만 바꾸면 된다</span></span></div>
+    <div class="row why2"><span class="rk">돌아보기</span><span>N이 근거 없는 가정으로 보이지 않도록, 피크 처리량에서 N을 구하는 기준과 서버 종류마다 N이 다르다는 점을 배치도에서 밝혔어야 했습니다.</span></div>
   </div>
 
   <div class="fb">
@@ -294,8 +294,9 @@ Modifiability는 공통 인터페이스로 감싸고 연동 부분을 별도 배
   <div class="pageno">7</div>
 </section>
 <div class="notes"><b>대본 (약 60초)</b><br>
-두 번째는 5장 그림 표기입니다. 대여·반납 서버 구조에서 후속 작업 Front Controller의 port에 protocol이 없다는 지적을 받았습니다. 이 Front Controller는 서버 안의 Timer가 부르는데, 부르는 쪽을 그림에 두지 않아 다른 노드와 통신하는 것처럼 보였습니다. 노드 안에 Timer 컴포넌트를 두고 Front Controller와 이어, 노드 안의 호출이라 protocol이 필요 없다는 것을 그림으로 드러내도록 했습니다. 부르는 쪽이 노드 안인지 밖인지를 그림에서 보여 줬어야 했습니다.
+두 번째는 5장 그림 표기입니다. 배치도에서 서버 대수를 N+1대로만 적어, N이 얼마인지, 서버 종류마다 같은지 묻는 지적을 받았습니다. N은 피크 처리량을 서버 한 대가 처리하는 양으로 나눈 값이고, 더하기 1은 한 대가 멈춘 동안에도 피크를 감당하려는 여유입니다. 피크 처리량은 QA에서 정한 반납 초당 80건, 장비 점검 초당 5만 건이고 서버 종류마다 따로 정합니다. 한 대 처리량은 부하 시험으로 정하고, 처리 중 상태를 DB에 두었기 때문에 운영하면서 N만 바꾸면 됩니다. N이 근거 없는 가정으로 보이지 않도록 이 기준을 배치도에서 밝혔어야 했습니다.
 또 UC-01과 UC-03 Sequence의 첫 메시지를 누가 보내는지 알 수 없다는 지적이 있었습니다. 출처 없는 found message로 시작하고 보낸 쪽은 노트에만 적었기 때문입니다. UC-01은 인식 리더기를 Actor lifeline으로 두고, UC-03은 이 흐름을 부르는 대여 처리를 lifeline으로 두어 첫 메시지를 보내게 했습니다. External Entity를 Actor로 넣는 부분을 누락해 누가 흐름을 시작하는지 보여 주지 못한 것이고, 흐름을 시작하는 External Entity는 Actor로 두었어야 했습니다.
+<br><br><b>예상 질문</b><br>· 서버 1대 처리량은 어떻게 아나요? → 실제 장비에서 부하 시험으로 잰다. 반납 확정 시간(QA-02)이 목표 안에 드는 최대 처리량을 기준으로 잡는다.<br>· 서버 종류마다 대수가 같은가요? → 다르다. 종류마다 부하가 달라 N을 따로 정한다.<br>· 그냥 운영하면서 정하면 되는 것 아닌가요? → 정할 수 있게 설계했다. 처리 중 상태를 DB에 두어 서버를 늘리거나 줄여도 다른 곳을 고치지 않는다. 다만 N의 기준(피크 처리량 ÷ 1대 처리량)은 설계에서 밝혀야 한다.
 </div>
 
 </body>
