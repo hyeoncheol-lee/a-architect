@@ -168,7 +168,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Heartbeat</span><span class="tac com">Monitor</span><span class="tac com">Removal from service</span></span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Passive redundancy (warm spare)</span><span class="tac sel">State resynchronization</span></span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Active redundancy (hot spare)</span></span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>주 데이터센터(A 리전)가 멈출 때를 대비해 예비 데이터센터(B 리전)를 두고, heartbeat로 정상 동작 여부를 판단해 문제가 생기면 예비 데이터센터가 빠르게 넘겨받아 서비스를 이어 가도록 구성. 예비 데이터센터를 warm spare로 둘지 hot spare로 둘지에서 갈렸고, 둘 다 2분 안 재개·기록 손실 0건을 만족하지만 warm spare는 예비 쪽이 기록만 받아 대기해 비용이 적고, 순서 맞추기·명령 중복 방지 장치가 필요 없어 구성이 단순해 선택</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>주 데이터센터(A 리전)가 멈출 때를 대비해 예비 데이터센터(B 리전)를 두고, heartbeat로 정상 동작 여부를 판단해 문제가 생기면 예비 데이터센터가 빠르게 넘겨받아 서비스를 이어 가도록 구성. 예비 데이터센터를 warm spare로 둘지 hot spare로 둘지에서 갈렸고, 둘 다 2분 안 재개·기록 손실 0건을 만족하지만 warm spare는 예비 쪽이 기록만 받아 대기해 비용이 적고, 순서 맞추기·명령 중복 방지 장치가 필요 없어 구성이 단순해 선택했습니다.</span></div>
     </div>
   </div>
   </div>
@@ -182,7 +182,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Increase concurrency</span></span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Increase resources</span><span class="tac sel">Maintain multiple copies of data</span></span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Prioritize events</span><span class="tac cmp">Schedule resources</span></span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>빠른 반납 확정을 위해 확정 전에는 잠금과 기록 저장만 하고, 결제·알림 같은 일은 확정 뒤에 처리할 일로 넘겨 두었으며, 잠금장치가 동작하는 동안 기다리지 않고 다른 반납·대여를 처리하도록 구성. 결정적으로, 반납이 장비 상태 점검과 같은 서버와 DB를 쓰면 초당 약 5만 건의 장비 상태 쓰기로 DB 부하가 커져 반납 결과를 DB에 적는 것이 늦어질 수 있어, 작업 종류별로 서버를 나누고 대여·반납 DB와 장비 상태 DB를 구분해 반납 확정 시간을 지키도록 선택</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>빠른 반납 확정을 위해 확정 전에는 잠금과 기록 저장만 하고, 결제·알림 같은 일은 확정 뒤에 처리할 일로 넘겨 두었으며, 잠금장치가 동작하는 동안 기다리지 않고 다른 반납·대여를 처리하도록 구성. 결정적으로, 반납이 장비 상태 점검과 같은 서버와 DB를 쓰면 초당 약 5만 건의 장비 상태 쓰기로 DB 부하가 커져 반납 결과를 DB에 적는 것이 늦어질 수 있어, 작업 종류별로 서버를 나누고 대여·반납 DB와 장비 상태 DB를 구분해 반납 확정 시간을 지키도록 선택했습니다.</span></div>
     </div>
   </div>
   <div class="st">
@@ -192,7 +192,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Heartbeat</span><span class="tac com">Increase concurrency</span><span class="tac com">Bound execution times</span></span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Maintain multiple copies of data</span> (메모리 저장소)</span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Reduce overhead</span> (DB에 줄여 쓰기)</span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>초당 5만 건을 처리하기 위해 같은 처리 서버를 여러 대 두고, 서버마다 서버 상태 표에 heartbeat를 남겨 주기마다 살아 있는 서버 수로 대여소를 나눠 맡으며(멈춘 서버 몫은 끝나지 않은 대여소만 다시 나눔), 조회 요청 시 응답을 기다리지 않고 비동기로 처리하며, 응답 대기 상한이 지나면 무응답으로 기록하도록 구성. DB는 벤치마크 기준 매 건 확정 쓰기가 초당 수천~2만여 건이라 5만 건을 받기 어려워, 매 주기 결과를 메모리 저장소에 쓰고 DB에는 사용 중지·해제만 쓰도록 선택</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>초당 5만 건을 처리하기 위해 같은 처리 서버를 여러 대 두고, 서버마다 서버 상태 표에 heartbeat를 남겨 주기마다 살아 있는 서버 수로 대여소를 나눠 맡으며(멈춘 서버 몫은 끝나지 않은 대여소만 다시 나눔), 조회 요청 시 응답을 기다리지 않고 비동기로 처리하며, 응답 대기 상한이 지나면 무응답으로 기록하도록 구성. DB는 벤치마크 기준 매 건 확정 쓰기가 초당 수천~2만여 건이라 5만 건을 받기 어려워, 매 주기 결과를 메모리 저장소에 쓰고 DB에는 사용 중지·해제만 쓰도록 선택했습니다.</span></div>
     </div>
   </div>
   </div>
@@ -220,7 +220,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Exception detection</span> (응답 대기 한도, 결제 전 [결제 요청 번호] 저장)</span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Removal from service</span><span class="tac sel">Limit event response</span></span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Retry</span></span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>결제 요청 전에 [결제 요청 번호]를 정해 DB에 저장하고, 응답 대기 한도로 무응답을 알아채 결과를 모르는 건은 같은 번호로만 확인하도록 구성(두 번 승인 방지). 건별 재시도는 무응답 동안 보낸 결제가 모두 재확인 필요 건으로 분리되어 복구 뒤 바로 모두 처리하도록 되면서 또다른 부하가 생김. 무응답이 이어지면 결제대행을 「중단」으로 두고 새 결제를 보내지 않아 불필요한 요청을 줄이고, 복구 뒤에는 시험 요청으로 복구를 확인한 다음 정한 속도까지만 보내 한 번에 대량의 요청을 보내지 않도록 선택</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>결제 요청 전에 [결제 요청 번호]를 정해 DB에 저장하고, 응답 대기 한도로 무응답을 알아채 결과를 모르는 건은 같은 번호로만 확인하도록 구성(두 번 승인 방지). 건별 재시도는 무응답 동안 보낸 결제가 모두 재확인 필요 건으로 분리되어 복구 뒤 바로 모두 처리하도록 되면서 또다른 부하가 생김. 무응답이 이어지면 결제대행을 「중단」으로 두고 새 결제를 보내지 않아 불필요한 요청을 줄이고, 복구 뒤에는 시험 요청으로 복구를 확인한 다음 정한 속도까지만 보내 한 번에 대량의 요청을 보내지 않도록 선택했습니다.</span></div>
     </div>
   </div>
   </div>
@@ -234,7 +234,7 @@
       <div class="row"><span class="rk">공통</span><span><span class="tac com">Encapsulate</span><span class="tac com">Restrict dependencies</span> (장비 종류별 공통 인터페이스, 별도 배포 단위)</span></div>
       <div class="row"><span class="rk">선택</span><span><span class="tac sel">Use an intermediary</span> (모델별 변환 모듈)</span></div>
       <div class="row"><span class="rk">비교</span><span><span class="tac cmp">Abstract common services</span><span class="tac cmp">Defer binding</span> (공통 엔진 + 모델 정의 파일)</span></div>
-      <div class="row why2"><span class="rk">선택 이유</span><span>다른 서버들은 장비마다 정한 공통 인터페이스만 알고, 장비 연동 부분은 배포 단위를 구분해서 어느 장비든 새 모델이 와도 다른 서버의 기능을 고치거나 다시 배포하지 않도록 구성. 공통 엔진 방식은 흔한 새 모델을 코드 없이 적용할 수 있지만, 엔진을 만드는 처음 비용이 크고, 모델의 API를 엔진이 표현하지 못하면 그 부분만 확장 코드로 따로 써야 해 복잡도가 높아짐. 모델마다 변환 모듈을 두고 모델 이름으로 골라 요청을 넘기는 방식이 비용과 복잡도 면에서 유리해 선택</span></div>
+      <div class="row why2"><span class="rk">선택 이유</span><span>다른 서버들은 장비마다 정한 공통 인터페이스만 알고, 장비 연동 부분은 배포 단위를 구분해서 어느 장비든 새 모델이 와도 다른 서버의 기능을 고치거나 다시 배포하지 않도록 구성. 공통 엔진 방식은 흔한 새 모델을 코드 없이 적용할 수 있지만, 엔진을 만드는 처음 비용이 크고, 모델의 API를 엔진이 표현하지 못하면 그 부분만 확장 코드로 따로 써야 해 복잡도가 높아짐. 모델마다 변환 모듈을 두고 모델 이름으로 골라 요청을 넘기는 방식이 비용과 복잡도 면에서 유리해 선택했습니다.</span></div>
     </div>
   </div>
   </div>
