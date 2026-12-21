@@ -32,6 +32,7 @@ Y0, YMAX = 860000, 6858000 - 200000
 GAP = 80000
 PAD_X, PAD_Y = 110000, 60000
 LABEL_W = 900000
+SPACING = 1.0  # 줄간격 배수(슬라이드 종류별로 바뀐다)
 
 
 # ---------------------------------------------------------------- 파싱
@@ -192,16 +193,16 @@ def pre_height(card, fs):
     if card["head"]:
         big = any(s.get("big") for _, s in card["head"])
         hfs = fs + (2 if big else 1)
-        h += est_lines(card["head"], width_pt, hfs) * hfs * 1.22 + 2
+        h += est_lines(card["head"], width_pt, hfs) * hfs * 1.22 * SPACING + 2
     if card["quote"]:
-        h += sum(est_lines(l, width_pt, fs * 0.96) for l in card["quote"]) * fs * 0.96 * 1.22 + 3
+        h += sum(est_lines(l, width_pt, fs * 0.96) for l in card["quote"]) * fs * 0.96 * 1.22 * SPACING + 3
     return h
 
 
 def card_height(card, fs):
     width_pt = (WIDTH - 2 * PAD_X) / 12700.0
     val_w = width_pt - LABEL_W / 12700.0
-    lh = fs * 1.22
+    lh = fs * 1.22 * SPACING
     h = 2 * PAD_Y / 12700.0 + pre_height(card, fs)
     for r in card["rows"]:
         for l in r["lines"]:
@@ -241,6 +242,8 @@ def para_fmt(p, marL=0, indent=0, space_before=0, tab=None):
     p.space_before = Pt(space_before)
     p.space_after = Pt(0)
     p.alignment = PP_ALIGN.LEFT
+    if SPACING != 1.0:
+        p.line_spacing = SPACING
 
 
 def add_card(slide, y, card, fs):
@@ -337,6 +340,7 @@ def drop_slide(prs, idx):
 
 
 def main():
+    global SPACING
     soup = BeautifulSoup(HTML.read_text(encoding="utf-8"), "html.parser")
     prs = Presentation(str(TPL))
     layout = prs.slides[1].slide_layout
@@ -354,7 +358,7 @@ def main():
     if slides[0]["notes"]:
         cover.notes_slide.notes_text_frame.text = slides[0]["notes"]
 
-    sizes = {"qa": [19, 18, 17, 16, 15, 14], "st": [13, 12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9], "fb": [15, 14.5, 14, 13.5, 13, 12.5, 12, 11.5, 11, 10.5]}
+    sizes = {"qa": [16, 15, 14], "st": [13, 12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9], "fb": [13.5, 13, 12.5, 12, 11.5, 11, 10.5]}
     for d in slides[1:]:
         s = prs.slides.add_slide(layout)
         for ph in s.placeholders:
@@ -363,6 +367,7 @@ def main():
                 for r in ph.text_frame.paragraphs[0].runs:
                     r.font.color.rgb = RGBColor(255, 255, 255)
                     r.font.name = FONT
+        SPACING = {"qa": 1.3, "fb": 1.2}.get(d["kind"], 1.0)
         fs, yend = layout_slide(s, d["blocks"], sizes[d["kind"]])
         s.notes_slide.notes_text_frame.text = d["notes"]
         print(f"{d['title'][:34]:34s} fs={fs} 끝y={yend/914400:.2f}in (한도 {YMAX/914400:.2f}in)")
