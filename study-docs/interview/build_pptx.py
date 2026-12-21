@@ -185,17 +185,24 @@ def est_lines(runs, width_pt, fs):
     return max(1, math.ceil(tw / max(width_pt, 10) * 1.04))
 
 
-def card_height(card, fs):
+def pre_height(card, fs):
+    """제목·인용 줄이 차지하는 높이(pt)."""
     width_pt = (WIDTH - 2 * PAD_X) / 12700.0
-    val_w = width_pt - LABEL_W / 12700.0
-    lh = fs * 1.22
-    h = 2 * PAD_Y / 12700.0
+    h = 0.0
     if card["head"]:
         big = any(s.get("big") for _, s in card["head"])
         hfs = fs + (2 if big else 1)
         h += est_lines(card["head"], width_pt, hfs) * hfs * 1.22 + 2
     if card["quote"]:
         h += sum(est_lines(l, width_pt, fs * 0.96) for l in card["quote"]) * fs * 0.96 * 1.22 + 3
+    return h
+
+
+def card_height(card, fs):
+    width_pt = (WIDTH - 2 * PAD_X) / 12700.0
+    val_w = width_pt - LABEL_W / 12700.0
+    lh = fs * 1.22
+    h = 2 * PAD_Y / 12700.0 + pre_height(card, fs)
     for r in card["rows"]:
         for l in r["lines"]:
             h += est_lines(l, val_w - 4, fs) * lh
@@ -248,6 +255,14 @@ def add_card(slide, y, card, fs):
     tf.margin_left = tf.margin_right = PAD_X
     tf.margin_top = tf.margin_bottom = PAD_Y
     tf.vertical_anchor = MSO_ANCHOR.TOP
+    # 라벨 칸과 내용 칸을 가르는 가는 세로선
+    top = y + PAD_Y + int(pre_height(card, fs) * 12700) + 15000
+    bot = y + h - PAD_Y + 10000
+    if bot > top:
+        lx = X0 + PAD_X + LABEL_W - 70000
+        ln = slide.shapes.add_connector(1, lx, top, lx, bot)
+        ln.line.color.rgb = LINE
+        ln.line.width = Pt(0.75)
     first = [True]
 
     def newp():
@@ -289,8 +304,17 @@ def add_head(slide, y, text, fs):
     return h
 
 
+def set_label_w(blocks, fs):
+    """라벨 칸 너비를 가장 긴 라벨(굵게)에 맞춘다. 줄이 넘어가도 값이 같은 칸에 정렬된다."""
+    global LABEL_W
+    labels = [r["label"] for k, b in blocks if k == "card" for r in b["rows"]] or ["가"]
+    w = max(text_width_pt(l, fs * 1.06) for l in labels)
+    LABEL_W = int((w * 1.15 + 16) * 12700)
+
+
 def layout_slide(slide, blocks, sizes):
     for fs in sizes:
+        set_label_w(blocks, fs)
         total = 0
         for kind, b in blocks:
             total += (int((fs + 3) * 1.4 * 12700) if kind == "head" else card_height(b, fs)) + GAP
